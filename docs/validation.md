@@ -218,9 +218,11 @@ When SiVa cannot give a verdict, `validate()` throws `SivaException`, and its
 | `SIVA_MALFORMED` | the answer was not a validation report |
 
 RIA's SiVa sits behind Cloudflare since 2026, which now and then answers a
-server with a challenge page meant for a browser. allkiri recognises it by the
-`cf-mitigated: challenge` header Cloudflare sets and reports `SIVA_CHALLENGED`
-without the page. It does not retry: asking again a little later usually works.
+server with a challenge page meant for a browser, or with a block page. allkiri
+recognises a challenge by the `cf-mitigated: challenge` header Cloudflare sets,
+and a block page as an HTTP 403 in HTML with Cloudflare's `Server` header
+(SiVa's own answers are JSON). Both are reported as `SIVA_CHALLENGED` without
+the page. It does not retry: asking again a little later usually works.
 A server that is refused every time is a question for RIA, which runs the
 service.
 

@@ -78,7 +78,7 @@ change.
 | `ALLKIRI_SMARTID_URL`, `ALLKIRI_SMARTID_RP_UUID`, `ALLKIRI_SMARTID_RP_NAME` | the same for Smart-ID |
 
 SiVa sits behind Cloudflare, which now and then answers a CI runner with a
-challenge page instead of a verdict. The tests ask SiVa through
+challenge page or a block page instead of a verdict. The tests ask SiVa through
 `IntegrationTestCase::askSiva()`, which waits ten seconds and asks once more,
 then skips the rest of the test with the reason. Whatever the test checked
 before asking SiVa has already passed or failed. The workflow prints the reasons

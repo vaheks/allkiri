@@ -29,6 +29,12 @@ All notable changes to this project are documented here. The format follows
   after a failed request, which used to look like the person not answering.
   Errors the service answers with, such as HTTP 401 or 5xx, are still thrown
   at once.
+- A Cloudflare block page in front of SiVa is reported as `SIVA_CHALLENGED`,
+  without its HTML. It used to arrive as `SIVA_HTTP_STATUS` with the first 500
+  characters of the page in the message, because unlike a challenge page it
+  carries no `cf-mitigated` header. It is recognised as an HTTP 403 in HTML
+  with Cloudflare's `Server` header; SiVa's own refusals are JSON and keep
+  `SIVA_HTTP_STATUS`.
 
 ## [1.0.0-rc.2] - 2026-10-02
 

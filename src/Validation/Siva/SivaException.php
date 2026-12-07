@@ -19,9 +19,9 @@ final class SivaException extends \RuntimeException implements AllkiriException
     public const REASON_TRANSPORT = 'SIVA_TRANSPORT';
 
     /**
-     * Bot protection in front of SiVa answered with a challenge page instead of
-     * a verdict. Usually passes on a later try; a server refused every time
-     * is a question for RIA, which runs the service.
+     * Bot protection in front of SiVa answered with a challenge page or a block
+     * page instead of a verdict. Usually passes on a later try; a server
+     * refused every time is a question for RIA, which runs the service.
      */
     public const REASON_CHALLENGED = 'SIVA_CHALLENGED';
 

@@ -162,8 +162,8 @@ for every new `Allkiri` ([trust.md](trust.md#caching)).
 RIA publishes its production validation service at
 `https://siva.eesti.ee/V3/validate` with a service level agreement and no
 access conditions. It has been behind Cloudflare since June 2026, which now
-and then answers a server with a challenge instead of a verdict
-([validation.md](validation.md)).
+and then answers a server with a challenge or a block page instead of a
+verdict ([validation.md](validation.md)).
 
 SiVa receives the whole container, documents included. Decide whether that is
 acceptable for what you validate.
