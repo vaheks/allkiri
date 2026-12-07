@@ -203,7 +203,6 @@ final class ListOfListsTrustStore implements TrustStore
     private function store(): InMemoryTrustStore
     {
         $this->load();
-        \assert($this->loaded !== null);
 
         return $this->loaded;
     }

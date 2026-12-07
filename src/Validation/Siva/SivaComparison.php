@@ -84,7 +84,7 @@ final readonly class SivaComparison
         }
 
         $ourSub = $ours->subIndication?->value;
-        if ($ourSub !== $theirs->subIndication && ($ourSub !== null || $theirs->subIndication !== null)) {
+        if ($ourSub !== $theirs->subIndication) {
             $differences[] = \sprintf(
                 'signature %d: allkiri says %s, SiVa says %s',
                 $number,
