@@ -77,6 +77,46 @@ final class SivaClientTest extends TestCase
         self::assertSame(1, $http->requestCount(), 'the client does not retry on its own');
     }
 
+    /**
+     * Cloudflare's block page carries no cf-mitigated header, but it is bot
+     * protection answering all the same. The nightly met it on 24 November
+     * and 7 December 2026, with this title, and failed on its HTML.
+     */
+    public function testACloudflareBlockPageIsNamedWithoutItsPage(): void
+    {
+        $http = (new MockHttpClient())->on(self::URL, static fn(): HttpResponse => new HttpResponse(
+            403,
+            ['Content-Type' => 'text/html; charset=UTF-8', 'Server' => 'cloudflare', 'CF-RAY' => '0123456789abcdef-TLL'],
+            '<!DOCTYPE html><!--[if lt IE 7]> <html class="no-js ie6 oldie" lang="en-US"> <![endif]--><head><title>Attention Required! | Cloudflare</title></head></html>',
+        ));
+
+        $exception = $this->failureOf($http);
+
+        self::assertSame(SivaException::REASON_CHALLENGED, $exception->reason);
+        self::assertStringContainsString('block page', $exception->getMessage());
+        self::assertStringContainsString('HTTP 403', $exception->getMessage());
+        self::assertStringNotContainsString('<!DOCTYPE', $exception->getMessage());
+        self::assertSame(1, $http->requestCount(), 'the client does not retry on its own');
+    }
+
+    /**
+     * Everything SiVa sends passes through Cloudflare and comes back with its
+     * Server header, so a refusal in SiVa's own JSON is still SiVa's.
+     */
+    public function testARefusalFromSivaItselfKeepsItsStatus(): void
+    {
+        $http = (new MockHttpClient())->on(self::URL, static fn(): HttpResponse => new HttpResponse(
+            403,
+            ['Content-Type' => 'application/json', 'Server' => 'cloudflare'],
+            '{"requestErrors":[{"key":"document","message":"refused"}]}',
+        ));
+
+        $exception = $this->failureOf($http);
+
+        self::assertSame(SivaException::REASON_HTTP_STATUS, $exception->reason);
+        self::assertStringContainsString('SiVa answered HTTP 403', $exception->getMessage());
+    }
+
     public function testAnyOtherRefusalCarriesItsStatus(): void
     {
         $http = (new MockHttpClient())->respond(self::URL, 500, 'application/json', '{"error":"internal"}');

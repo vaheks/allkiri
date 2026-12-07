@@ -53,10 +53,10 @@ abstract class IntegrationTestCase extends TestCase
      * SiVa's verdict, allowing for the bot protection in front of it.
      *
      * RIA put SiVa behind Cloudflare in 2026, and a CI runner is now and then
-     * answered with a challenge page. That says nothing about the container, so
-     * SiVa is asked once more after a pause, and a second challenge skips the
-     * rest of the test instead of failing it. Whatever the test checked before
-     * asking SiVa has already passed or failed by then.
+     * answered with a challenge page or a block page. That says nothing about
+     * the container, so SiVa is asked once more after a pause, and a second
+     * such answer skips the rest of the test instead of failing it. Whatever
+     * the test checked before asking SiVa has already passed or failed by then.
      */
     protected static function askSiva(SivaClient $siva, string $container, string $filename): SivaReport
     {
@@ -68,7 +68,7 @@ abstract class IntegrationTestCase extends TestCase
                     throw $e;
                 }
                 if ($attempt === 2) {
-                    self::markTestSkipped('No verdict from SiVa, challenged twice: ' . $e->getMessage());
+                    self::markTestSkipped('No verdict from SiVa, bot protection answered twice: ' . $e->getMessage());
                 }
             }
             sleep(self::SIVA_CHALLENGE_PAUSE_SECONDS);

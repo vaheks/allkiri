@@ -65,6 +65,17 @@ final class SivaClient
                 $response->status,
             ));
         }
+        // Its block page has no such header. Everything SiVa sends comes back
+        // through Cloudflare with its Server header, but SiVa answers in JSON,
+        // so an HTML 403 is Cloudflare's own.
+        if ($response->status === 403
+            && strtolower((string) $response->header('server')) === 'cloudflare'
+            && str_starts_with(strtolower((string) $response->header('content-type')), 'text/html')) {
+            throw new SivaException(SivaException::REASON_CHALLENGED, \sprintf(
+                'SiVa at %s answered HTTP 403 with Cloudflare\'s block page instead of a verdict. Try again later; if every request from this server is refused, ask RIA, which runs the service',
+                HttpRequest::withoutIdentities($this->url),
+            ));
+        }
         if (!$response->isSuccess()) {
             throw new SivaException(SivaException::REASON_HTTP_STATUS, \sprintf('SiVa answered HTTP %d: %s', $response->status, mb_substr($response->body, 0, 500)));
         }
