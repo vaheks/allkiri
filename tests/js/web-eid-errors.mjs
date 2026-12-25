@@ -44,7 +44,7 @@ async function rejection(promise) {
   }
 }
 
-// The codes of web-eid.js 2.x (src/errors/ErrorCode.ts at v2.1.0), and who can act on each.
+// The codes of web-eid.js 2.x (src/errors/ErrorCode.ts at v2.2.0), and who can act on each.
 const CODES = {
   ERR_WEBEID_EXTENSION_UNAVAILABLE: 'person',
   ERR_WEBEID_NATIVE_UNAVAILABLE: 'person',

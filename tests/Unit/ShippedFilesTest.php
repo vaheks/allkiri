@@ -81,7 +81,7 @@ final class ShippedFilesTest extends TestCase
             'the recorded SHA-256 is not the one web-eid.js has',
         );
         self::assertStringContainsString(
-            'VERSION: "2.1.0"',
+            'VERSION: "2.2.0"',
             $contents,
             'the file no longer declares the version its provenance records',
         );

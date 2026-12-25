@@ -21,7 +21,7 @@ or test script becomes a page on your site.
 <script src="/allkiri-qr.js"></script>
 <script src="/allkiri.js"></script>
 <!-- only for the ID card: your own copy, see below -->
-<script src="/web-eid.js" integrity="sha384-eNqE5qChFP5o6ucg8NHzHOkGCd1MavcHSKU2gSR/Dp8eDOf3d9GBlayz3btZ15hB"></script>
+<script src="/web-eid.js" integrity="sha384-xDDwjQWaOLRzK3RoRJeHbxhnfxkgzat4cJNcO8RBrb5SFAwcontVVEstYqlbedOq"></script>
 ```
 
 `allkiri-qr.js` must come first, because `allkiri.js` picks it up when it loads.
@@ -32,7 +32,7 @@ Web eID's own npm registry, not to npm's public one, so a jsDelivr or unpkg
 address for it answers 404. Take `iife/web-eid.js` from the zip attached to a
 [web-eid.js release](https://github.com/web-eid/web-eid.js/releases), serve it
 from your own origin, and pin it with an `integrity` hash. The hash above is
-that file's at 2.1.0; `examples/demo-app` keeps the same copy.
+that file's at 2.2.0; `examples/demo-app` keeps the same copy.
 
 ## What it decides: nothing
 

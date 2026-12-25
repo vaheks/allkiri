@@ -246,15 +246,15 @@ you see working here is the same code an application would ship.
 The ID card needs web-eid.js, and no CDN serves it: the package is published
 only to Web eID's own npm registry, not to npm's public one. So the demo keeps a
 copy of `iife/web-eid.js` from the
-[web-eid.js 2.1.0 release](https://github.com/web-eid/web-eid.js/releases/tag/v2.1.0)
-(`web-eid.js-v2.1.0.zip`), with the MIT licence it carries, and the page loads
+[web-eid.js 2.2.0 release](https://github.com/web-eid/web-eid.js/releases/tag/v2.2.0)
+(`web-eid.js-v2.2.0.zip`), with the MIT licence it carries, and the page loads
 it with an `integrity` hash, so a changed file is refused.
 
 | | |
 |---|---|
-| Version | 2.1.0 |
-| SHA-256 | `ad1ae8554b301bf28a1609077ba971e4b3e6db49059fdee6c745a785dd3f7735` |
-| `integrity` | `sha384-eNqE5qChFP5o6ucg8NHzHOkGCd1MavcHSKU2gSR/Dp8eDOf3d9GBlayz3btZ15hB` |
+| Version | 2.2.0 |
+| SHA-256 | `d7f151fb7cf704d8930697d7c53345847b6329ab5ed7937551a6183009afc7a0` |
+| `integrity` | `sha384-xDDwjQWaOLRzK3RoRJeHbxhnfxkgzat4cJNcO8RBrb5SFAwcontVVEstYqlbedOq` |
 
 To update it, take `iife/web-eid.js` from a newer release's zip, replace the
 file, and put its hash in `views/page.php` and in this table:

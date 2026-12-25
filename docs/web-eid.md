@@ -189,7 +189,7 @@ in English for them, or `null` for anything that is not a Web eID error:
 | `ERR_WEBEID_VERSION_INVALID` | the developer | the application reported a malformed version; a bug to report |
 | `ERR_WEBEID_UNKNOWN_ERROR` | the developer | anything else |
 
-The codes are web-eid.js 2.x's, taken from its `ErrorCode` at 2.1.0; the server
+The codes are web-eid.js 2.x's, taken from its `ErrorCode` at 2.2.0; the server
 and TLS codes of version 1 no longer exist. There is no code for a missing card
 or a blocked PIN, because the Web eID application shows those in its own dialog.
 What the page receives once the person closes that dialog is most likely
