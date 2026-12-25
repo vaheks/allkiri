@@ -36,14 +36,14 @@
         "ext-mbstring": "*",
         "ext-openssl": "*",
         "ext-zlib": "*",
-        "phpseclib/phpseclib": "^3.0.58",
+        "phpseclib/phpseclib": "^3.0.60",
         "psr/clock": "^1.0",
         "psr/http-client": "^1.0",
         "psr/http-factory": "^1.0",
         "psr/http-message": "^1.1 || ^2.0",
         "psr/log": "^3.0",
         "psr/simple-cache": "^3.0",
-        "guzzlehttp/psr7": "^2.12.3",
+        "guzzlehttp/psr7": "^2.13.4",
         "web-eid/web-eid-authtoken-validation-php": "^1.3.1"
     },
     "require-dev": {
@@ -100,6 +100,11 @@
         "optimize-autoloader": true,
         "allow-plugins": {
             "phpstan/extension-installer": true
+        },
+        "audit": {
+            "ignore": {
+                "PKSA-cncr-q695-v65g": "paragonie/random_compat before 2.0, which phpseclib still allows. It only fills in random_bytes() and random_int() on PHP 5; every PHP this library runs on has its own."
+            }
         }
     },
     "minimum-stability": "stable",

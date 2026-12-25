@@ -28,6 +28,7 @@ use Allkiri\Signing\SignatureLevel;
 use Allkiri\Signing\SigningOptions;
 use Allkiri\Signing\SigningResult;
 use Allkiri\Tests\Support\Clock\FrozenClock;
+use Allkiri\Tests\Support\Crypto\DeepDer;
 use Allkiri\Tests\Support\Crypto\DerPatch;
 use Allkiri\Tests\Support\Http\MockHttpClient;
 use Allkiri\Tests\Support\Pki\MockOcspResponder;
@@ -1384,7 +1385,7 @@ final class ValidationTest extends TestCase
         );
         $signatureXml = (string) $result->container->signatureFile('META-INF/signatures0.xml')?->xml;
         // About 80 KB, which exhausted a 128 MB memory limit inside phpseclib.
-        $nested = base64_encode(\Allkiri\Tests\Support\Crypto\DeepDer::nested(20_000));
+        $nested = base64_encode(DeepDer::nested(20_000));
         $hostileXml = preg_replace('#(<xades:EncapsulatedOCSPValue>)[^<]+#', '${1}' . $nested, $signatureXml, 1, $replaced);
         self::assertSame(1, $replaced);
         $hostile = (new ZipWriter())
@@ -1399,6 +1400,28 @@ final class ValidationTest extends TestCase
         self::assertNotSame(Indication::TotalPassed, $signature->indication);
         self::assertContains(FindingCodes::REVOCATION_INVALID, $signature->codes());
         self::assertStringContainsString('DER nests deeper than 64 levels', implode("\n", array_map(static fn($f): string => $f->message, $signature->findings)));
+    }
+
+    public function testAnOversizedRsaKeyIsRefusedRatherThanComputedWith(): void
+    {
+        // One check with a 16384-bit modulus and an exponent as long takes over
+        // ten seconds, and phpseclib before 3.0.60 did it for any certificate a
+        // document carried.
+        $integer = static fn(string $first): string => "\x02" . PhpseclibAsn1::encodeLength(2048) . $first . str_repeat("\xFF", 2047);
+        $numbers = $integer("\x7F") . $integer("\x5F");
+        $hostile = DeepDer::inPublicKey(TestPki::signerRsa()->certificate, "\x30" . PhpseclibAsn1::encodeLength(\strlen($numbers)) . $numbers);
+        $fixture = new SigningFixture();
+        $result = $fixture->signingService->signWith(AsicContainer::create(DataFile::fromString('a.txt', 'x')), LocalKeySigner::fromKeyPair(TestPki::signerRsa()));
+        $xml = preg_replace('#(<ds:X509Certificate>)[^<]+#', '${1}' . base64_encode($hostile), self::signatureXml($result), 1, $certificates);
+        // As long as the modulus, or the check ends before it computes anything.
+        $xml = preg_replace('#(<ds:SignatureValue[^>]*>)[^<]+#', '${1}' . base64_encode(str_repeat("\x01", 2048)), (string) $xml, 1, $values);
+        self::assertSame([1, 1], [$certificates, $values]);
+
+        $signature = self::validator($fixture)->validate(self::containerOfA((string) $xml))->signatures[0];
+
+        self::assertNotSame(Indication::TotalPassed, $signature->indication);
+        self::assertContains(FindingCodes::SIGNATURE_INVALID, $signature->codes());
+        self::assertStringContainsString('public key cannot be read', implode("\n", array_map(static fn($f): string => $f->message, $signature->findings)));
     }
 
     public function testATwoSignatureContainerReportsBoth(): void

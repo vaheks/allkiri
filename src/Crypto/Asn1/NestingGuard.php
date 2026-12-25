@@ -10,11 +10,14 @@ use phpseclib3\File\ASN1;
  * Refuses DER that would make phpseclib's decoder nest too deep, before
  * phpseclib is given it.
  *
- * phpseclib decodes recursively and copies each element's content at every
- * level, so its memory grows with the square of the depth. Twenty thousand
- * nested SEQUENCEs, about 80 KB, exhaust a 128 MB memory limit, and that is a
- * fatal error: no catch turns it into a refused container or a refused login.
- * Real structures nest a few dozen levels at most.
+ * Before 3.0.60 phpseclib decoded recursively without a limit and copied each
+ * element's content at every level, so its memory grew with the square of the
+ * depth. Twenty thousand nested SEQUENCEs, about 80 KB, exhausted a 128 MB
+ * memory limit, and that is a fatal error: no catch turns it into a refused
+ * container or a refused login. phpseclib now copies nothing and stops at 128
+ * levels, and it counts each decode on its own. This stays as a second line:
+ * the limit is lower, and it counts nesting across contents that phpseclib
+ * decodes separately. Real structures nest a few dozen levels at most.
  *
  * Two things make a plain walk over tags and lengths unsafe.
  *

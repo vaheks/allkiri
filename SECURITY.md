@@ -41,5 +41,12 @@ to read a ZIP differently from a streaming reader
 None of them will be fixed on an older tag, because none of those tags is
 supported: upgrade instead.
 
+Every release up to and including `1.0.0-rc.2` also accepts a phpseclib older
+than 3.0.60, which lets one small container with an oversized RSA key hold a
+process for many seconds
+([GHSA-xhwq-rw23-wrqv](https://github.com/phpseclib/phpseclib/security/advisories/GHSA-xhwq-rw23-wrqv)).
+Run `composer update phpseclib/phpseclib`, and check that `composer show
+phpseclib/phpseclib` says 3.0.60 or newer.
+
 Tags are not removed once published, so an old one stays installable. Take the
 newest release rather than pinning to an exact alpha.

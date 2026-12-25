@@ -72,8 +72,11 @@ jobs:
           coverage: none
           tools: composer:v2
 
+      # Composer leaves out releases with a known advisory when it resolves,
+      # so without --no-security-blocking this would quietly test something
+      # newer than the oldest version composer.json allows.
       - name: Install the oldest dependencies the constraints allow
-        run: composer update --no-interaction --no-progress --prefer-dist --prefer-lowest --prefer-stable
+        run: composer update --no-interaction --no-progress --prefer-dist --prefer-lowest --prefer-stable --no-security-blocking
 
       - name: What was resolved
         run: composer show --direct
@@ -107,10 +110,14 @@ jobs:
       - name: Advisories against the resolved versions
         run: composer audit
 
+      # --no-security-blocking, because Composer otherwise skips the releases
+      # this step is looking for and it could never fail. --no-dev, because the
+      # oldest development tools have advisories no user of the library gets.
+      # Nothing is installed; the lock file is enough to audit.
       - name: Advisories against the oldest the constraints allow
         run: |
-          composer update --no-interaction --no-progress --prefer-dist --prefer-lowest --prefer-stable
-          composer audit
+          composer update --no-interaction --no-progress --prefer-lowest --prefer-stable --no-security-blocking --no-install
+          composer audit --locked --no-dev
 
   coverage:
     name: Coverage

@@ -6,17 +6,33 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Security
+
+- Validating a container can no longer be slowed by an oversized RSA key.
+  phpseclib before 3.0.60 put no limit on a public key's size
+  ([GHSA-xhwq-rw23-wrqv](https://github.com/phpseclib/phpseclib/security/advisories/GHSA-xhwq-rw23-wrqv)),
+  and a container brings its own certificate: one of 15 KB with a 16384-bit key
+  held a process for 13 seconds, once per signature. Any application that
+  validates containers it receives was exposed. `phpseclib/phpseclib` now
+  requires `^3.0.60`, which refuses such a key. Affects every release up to and
+  including 1.0.0-rc.2 when installed with an older phpseclib; there,
+  `composer update phpseclib/phpseclib` closes it without a new allkiri.
+- `guzzlehttp/psr7` requires `^2.13.4`, because older releases can misread the
+  host of a crafted address
+  ([GHSA-jwvc-hj95-82hh](https://github.com/guzzle/psr7/security/advisories/GHSA-jwvc-hj95-82hh)).
+  allkiri itself gives it only the site's own configured origin.
+
 ### Changed
 
 - allkiri requires PHP 8.3 or newer. PHP 8.2 reaches end of life on
   2026-12-31 and gets no security fixes from php.net after that. CI runs
   PHP 8.3, 8.4 and 8.5, and the lowest-dependencies and nightly integration
   jobs run on 8.3.
-- `phpseclib/phpseclib` requires `^3.0.58`. Older releases do not limit the
-  PBKDF iteration count of an encrypted key, so a crafted key can tie up the
-  CPU (GHSA-w3p9-g4p2-h3rr). In allkiri this is reachable only through
-  `PrivateKey::fromPem()` with a password, which reads the integrator's own
-  key.
+- The newer `phpseclib/phpseclib` also limits the PBKDF iteration count of an
+  encrypted key, with which a crafted key could tie up the CPU
+  (GHSA-w3p9-g4p2-h3rr, fixed in 3.0.58). In allkiri this is reachable only
+  through `PrivateKey::fromPem()` with a password, which reads the
+  integrator's own key.
 
 ### Fixed
 
