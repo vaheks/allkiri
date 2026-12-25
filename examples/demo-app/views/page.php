@@ -161,7 +161,7 @@ Each signature covers all the files and is added to the same container. Signing 
   <pre id="check-report" hidden></pre>
 </section>
 
-<script src="/vendor/web-eid.js" integrity="sha384-eNqE5qChFP5o6ucg8NHzHOkGCd1MavcHSKU2gSR/Dp8eDOf3d9GBlayz3btZ15hB"></script>
+<script src="/vendor/web-eid.js" integrity="sha384-xDDwjQWaOLRzK3RoRJeHbxhnfxkgzat4cJNcO8RBrb5SFAwcontVVEstYqlbedOq"></script>
 <script src="/allkiri-qr.js"></script>
 <script src="/allkiri.js"></script>
 <script>

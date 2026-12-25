@@ -33,6 +33,9 @@ All notable changes to this project are documented here. The format follows
   (GHSA-w3p9-g4p2-h3rr, fixed in 3.0.58). In allkiri this is reachable only
   through `PrivateKey::fromPem()` with a password, which reads the
   integrator's own key.
+- The demo and `docs/browser.md` use web-eid.js 2.2.0, which accepts an answer
+  only from the page's own window and origin. The error codes are the same. If
+  your page serves its own copy, replace it and its `integrity` hash together.
 
 ### Fixed
 

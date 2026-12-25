@@ -1,7 +1,7 @@
 /**
  * MIT License
  *
- * Copyright (c) 2020-2025 Estonian Information System Authority
+ * Copyright (c) Estonian Information System Authority
  *
  * Permission is hereby granted, free of charge, to any person obtaining a copy
  * of this software and associated documentation files (the "Software"), to deal
@@ -191,7 +191,7 @@ var webeid = (function (exports) {
     }
 
     var config = Object.freeze({
-        VERSION: "2.1.0",
+        VERSION: "2.2.0",
         EXTENSION_HANDSHAKE_TIMEOUT: 1000,
         NATIVE_APP_HANDSHAKE_TIMEOUT: 5 * 1000,
         DEFAULT_USER_INTERACTION_TIMEOUT: 2 * 60 * 1000,
@@ -257,11 +257,15 @@ var webeid = (function (exports) {
             window.addEventListener("message", (event) => this.receive(event));
         }
         receive(event) {
-            if (typeof event.data?.action !== "string")
+            if (event.source !== window)
                 return;
-            if (!event.data.action.startsWith("web-eid:"))
+            if (event.origin !== window.location.origin)
                 return;
             const message = event.data;
+            if (typeof message?.action !== "string")
+                return;
+            if (!message.action.startsWith("web-eid:"))
+                return;
             const suffix = ["success", "failure", "ack"].find((s) => message.action.endsWith(s));
             const initialAction = this.getInitialAction(message.action);
             const pending = this.getPendingMessage(initialAction);
