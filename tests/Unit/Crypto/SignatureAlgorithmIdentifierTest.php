@@ -73,6 +73,7 @@ final class SignatureAlgorithmIdentifierTest extends TestCase
     public static function unsupported(): iterable
     {
         yield 'an unknown algorithm' => [Asn1Encoders::algorithmIdentifier('1.2.840.113549.1.1.14', true)];
+        yield 'plain rsaEncryption, which only a CMS signer may pair with a digest' => [Asn1Encoders::algorithmIdentifier('1.2.840.113549.1.1.1', true)];
         yield 'RSASSA-PSS without its parameters' => [Asn1Encoders::algorithmIdentifier('1.2.840.113549.1.1.10')];
         yield 'RSASSA-PSS with NULL parameters' => [Asn1Encoders::algorithmIdentifier('1.2.840.113549.1.1.10', true)];
         yield 'not a SEQUENCE' => ["\x05\x00"];

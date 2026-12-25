@@ -1517,6 +1517,7 @@ final class ValidationTest extends TestCase
                 FindingCodes::WEAK_SIGNATURE_ALGORITHM,
                 FindingCodes::WEAK_KEY,
                 FindingCodes::UNSUPPORTED_CANONICALIZATION,
+                FindingCodes::TIMESTAMP_INVALID,
             ] as $mustNotAppear) {
                 self::assertNotContains($mustNotAppear, $codes, $file . ' / ' . $signature->id);
             }
@@ -1562,24 +1563,63 @@ final class ValidationTest extends TestCase
     }
 
     /**
+     * SK's demo timestamp unit of 2014 names its signatures rsaEncryption, with
+     * the digest beside it. The archive timestamp is from a newer unit.
+     */
+    #[DataProvider('containersWithPlainRsaTimestamps')]
+    public function testContainersWithPlainRsaTimestampsValidateWhenTheirPkiIsTrusted(string $file, SignatureLevel $level): void
+    {
+        $container = self::CONTAINERS . $file;
+        $store = new CompositeTrustStore(
+            InMemoryTrustStore::fromCertificates(self::embeddedCertificates($container, 'TEST of ESTEID-SK 2015'), ServiceType::CaQc, 'EE_T'),
+            InMemoryTrustStore::fromCertificates([
+                ...self::embeddedCertificates($container, 'DEMO of SK TSA 2014'),
+                ...self::embeddedCertificates($container, 'DEMO SK TIMESTAMPING AUTHORITY 2023E'),
+            ], ServiceType::TsaQtst, 'EE_T'),
+            InMemoryTrustStore::fromCertificates(self::embeddedCertificates($container, 'OCSP RESPONDER'), ServiceType::OcspQc, 'EE_T'),
+        );
+
+        $report = (new ContainerValidator(new SignatureValidator($store), new FrozenClock('2026-09-11T00:00:00Z')))->validateFile($container);
+        $signature = $report->signatures[0];
+
+        self::assertSame([], $signature->codes());
+        self::assertTrue($report->isValid());
+        self::assertSame($level, $signature->format);
+        self::assertSame('2018-11-23', $signature->info->timestampCreationTime?->format('Y-m-d'));
+    }
+
+    /**
+     * @return iterable<string, array{string, SignatureLevel}>
+     */
+    public static function containersWithPlainRsaTimestamps(): iterable
+    {
+        yield 'LT' => ['valid-asice.asice', SignatureLevel::LT];
+        yield 'LTA' => ['valid-asice-lta.asice', SignatureLevel::LTA];
+    }
+
+    /**
+     * Certificates a container carries, in its signature files and inside their timestamps.
+     *
      * @return list<\Allkiri\Crypto\Certificate>
      */
     private static function embeddedCertificates(string $container, string $commonNameContains): array
     {
-        $zip = new \ZipArchive();
-        $zip->open($container);
-        $xml = (string) $zip->getFromName('META-INF/signatures0.xml');
-        $zip->close();
-
-        $found = [];
-        preg_match_all('#<xades:EncapsulatedX509Certificate[^>]*>([^<]+)#', $xml, $matches);
-        foreach ($matches[1] as $base64) {
-            $certificate = \Allkiri\Crypto\Certificate::fromBase64($base64);
-            if (str_contains((string) $certificate->commonName(), $commonNameContains)) {
-                $found[] = $certificate;
+        $certificates = [];
+        foreach (ZipReader::read((string) file_get_contents($container)) as $entry) {
+            if (!str_starts_with($entry->name, 'META-INF/signatures')) {
+                continue;
+            }
+            $xml = $entry->content();
+            preg_match_all('#<xades:EncapsulatedX509Certificate[^>]*>([^<]+)#', $xml, $matches);
+            foreach ($matches[1] as $base64) {
+                $certificates[] = Certificate::fromBase64($base64);
+            }
+            preg_match_all('#<xades:EncapsulatedTimeStamp[^>]*>([^<]+)#', $xml, $matches);
+            foreach ($matches[1] as $base64) {
+                array_push($certificates, ...TimestampToken::fromDer((string) base64_decode($base64, true))->signedData()->certificates());
             }
         }
 
-        return $found;
+        return array_values(array_filter($certificates, static fn(Certificate $c): bool => str_contains((string) $c->commonName(), $commonNameContains)));
     }
 }

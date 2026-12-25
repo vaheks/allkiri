@@ -14,8 +14,8 @@ Estonian Information System Authority). They are test data, signed with SK's
 | File | What it exercises |
 |---|---|
 | `valid-asice-esteid2018.asice` | XAdES-LT, ECDSA P-384 (`ecdsa-sha384`), TEST of ESTEID2018 signer, full CertificateValues |
-| `valid-asice.asice` | XAdES-LT, RSA 2048 (`rsa-sha256`), TEST of ESTEID-SK 2015 signer |
-| `valid-asice-lta.asice` | XAdES-LTA: an archive timestamp on top of LT, signatures file named `signatures1.xml` |
+| `valid-asice.asice` | XAdES-LT, RSA 2048 (`rsa-sha256`), TEST of ESTEID-SK 2015 signer, a timestamp that names plain `rsaEncryption` |
+| `valid-asice-lta.asice` | XAdES-LTA: an archive timestamp on top of LT, signatures file named `signatures1.xml`, a signature timestamp that names plain `rsaEncryption` |
 | `EE_LT_sig_OCSP_15m6s_after_TS.asice` | OCSP produced 15 minutes 6 seconds after the timestamp: the warning threshold |
 | `NoAdditionalCertificates_LT.asice` | LT without `CertificateValues`: only `RevocationValues` |
 | `2_signatures_duplicate_id.asice` | Two signature files whose `ds:Signature` share one `Id` |

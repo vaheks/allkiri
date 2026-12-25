@@ -99,6 +99,10 @@ RSASSA-PSS is verified there as well, in the profile certificate authorities
 issue: SHA-256, SHA-384 or SHA-512, MGF1 with the same hash, and a salt as long
 as the digest. Other parameters are an algorithm allkiri does not support.
 
+A timestamp may name plain `rsaEncryption` and leave the digest to the field
+beside it, as SK's older ones do. It is read as RSA with that digest, SHA-256,
+SHA-384 or SHA-512.
+
 Steps 7 to 10 need the trust anchors. When they cannot be loaded, because a
 trusted list cannot be fetched, verified or parsed, validation does not throw.
 Each signature is `INDETERMINATE` with `NO_CERTIFICATE_CHAIN_FOUND` and

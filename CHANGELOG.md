@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- A timestamp that names its signature algorithm `rsaEncryption` is read. That
+  name leaves the digest to the field beside it, and RFC 3370 requires CMS
+  implementations to accept it, but allkiri refused it as unsupported. Such a
+  signature was INDETERMINATE with `TIMESTAMP_INVALID` where SiVa says
+  TOTAL-PASSED. SK's demo timestamps of 2016 and 2018 are written this way, so
+  containers of those years may validate now that did not before. SHA-1 is still
+  refused.
+
 ## [1.0.0-rc.3] - 2026-12-25
 
 The third release candidate, for one security fix: a container with an
