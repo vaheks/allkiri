@@ -66,6 +66,15 @@ configured, which is common on Windows. Point it at a bundle:
 ALLKIRI_CA_BUNDLE=/path/to/cacert.pem php -S localhost:8080 -t examples/demo-app/public examples/demo-app/public/index.php
 ```
 
+The page's heading names the version that is running, as Composer recorded it.
+Updating a deployed copy takes two steps, and the heading changes after the
+second:
+
+```bash
+git fetch --tags && git checkout <tag>
+composer update --no-dev
+```
+
 ## Live mode
 
 Only when you have contracts with SK, and only from a machine whose public
