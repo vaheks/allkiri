@@ -14,7 +14,7 @@ prove more than test material would, and no test ID card is available here.
 | 1 | The ID card on real hardware | a card, a reader and a person, through `examples/demo-app` over HTTPS, which [its README](../examples/demo-app/README.md#running-it) shows how to set up. Items 12 to 15 of [manual-testing.md](manual-testing.md) | **Met** on 2026-09-18 with a live IDEMIA card in production, in Chrome, and on 2026-10-02 in Firefox too. Safari has done Smart-ID only so far (item 15). **A Thales card is untested** and is named as a known gap in the 1.0 release notes rather than waited for |
 | 2 | A Smart-ID device link scanned | the Smart-ID app scanning the code that "Smart-ID without an identity code" draws in `examples/demo-app`. SK's mock scan already completes that sign-in (see [smart-id.md](smart-id.md#testing)); the gate is a real app reading the code off a screen | **Met** on 2026-09-18 in production: the QR code scanned with the Smart-ID app, and the app opened on the same phone |
 | 3 | The DigiDoc4 checklist | DigiDoc4 beta, pointed at the test trusted list, and the items of [manual-testing.md](manual-testing.md) | Still to do: 14's SiVa check, and the card and Mobile-ID in Safari (15). Items 1, 6 to 9, 11 with SHA-512 and 16 were done on 2026-10-02, 6 to 8 in production because the DigiDoc4 beta can no longer sign; 7 and 8 found the C14N 1.1 bug that 1.0.0-rc.2 fixes |
-| 4 | A production smoke test | contracts with SK for Mobile-ID, Smart-ID and the timestamp service, and a machine whose public address SK has registered for them; revocation needs no contract ([going-live.md](going-live.md)). `composer test:live`, then open what it writes in DigiDoc4's default mode | Not run. Run it **after 2 November 2026**, when SK restricts the TLS cipher suites in production, so that one run proves both (#50) |
+| 4 | A production smoke test | contracts with SK for Mobile-ID, Smart-ID and the timestamp service, and a machine whose public address SK has registered for them; revocation needs no contract ([going-live.md](going-live.md)). `composer test:live`, then open what it writes in DigiDoc4's default mode | Not run. SK has restricted the TLS cipher suites in production since 2 November 2026, so one run now proves both (#50) |
 
 Gate 4 is the only one that costs money, and it is the one that matters most:
 production uses different endpoints, different relying-party credentials, a
@@ -52,8 +52,8 @@ $EDITOR docs/manual-testing.md
 #    link for the version.
 $EDITOR CHANGELOG.md
 
-# 3. The status paragraph loses the word alpha, and the install line its
-#    @alpha.
+# 3. The status paragraph no longer says release candidate, and the install
+#    line loses its @RC.
 $EDITOR README.md
 
 # 4. Everything is green.
@@ -81,30 +81,25 @@ since the repository went public.
 
 ## Before 1.0
 
-Releases before 1.0 are alphas, tagged like `0.9.0-alpha.1`, and an application
-installs one with `composer require vaheks/allkiri:^0.9@alpha`, as the README
-says. The package has been on
-[Packagist](https://packagist.org/packages/vaheks/allkiri) since the repository
-went public on 2026-09-17, and the GitHub hook publishes every tag, alpha or
-not. When an alpha moves past the range the README's install line names, the
-line moves with it.
-
-An alpha waits for no gates, only for the same care:
-
-1. Unreleased becomes the version in `CHANGELOG.md`, as in step 2 above.
-2. `composer check && composer test:js` pass, and CI is green on the commit.
-3. `git tag -a <version> -m "…"` with a title line, what the release brings and
-   what is still alpha, like the tags before it. Then push the tag.
-4. If the version left the README's install range, the install line follows.
-
-### The release candidates
+Releases before 1.0 were alphas up to `0.9.0-alpha.1`, and are release
+candidates from `1.0.0-rc.1` on. An application installs one with
+`composer require vaheks/allkiri:^1.0@RC`, as the README says. The package has
+been on [Packagist](https://packagist.org/packages/vaheks/allkiri) since the
+repository went public on 2026-09-17, and the GitHub hook publishes every tag,
+candidate or not.
 
 `1.0.0-rc.1` is the API 1.0 will have. From it on nothing in
 `tests/fixtures/public-api.txt` changes except to fix what is wrong, and a
 stored format does not change at all. What an application writes against a
-candidate keeps working on 1.0.0. A candidate is released like an alpha, and
-installs with `composer require vaheks/allkiri:^1.0@RC`. Further candidates
-follow as fixes need them, until the gates above are met and 1.0.0 is tagged.
+candidate keeps working on 1.0.0. Further candidates follow as fixes need them,
+until the gates above are met and 1.0.0 is tagged.
+
+A candidate waits for no gates, only for the same care:
+
+1. Unreleased becomes the version in `CHANGELOG.md`, as in step 2 above.
+2. `composer check && composer test:js` pass, and CI is green on the commit.
+3. `git tag -s <version> -m "…"` with a title line, what the release brings and
+   what 1.0 still waits for, like the tags before it. Then push the tag.
 
 ## When something is found
 

@@ -49,4 +49,4 @@ Run `composer update phpseclib/phpseclib`, and check that `composer show
 phpseclib/phpseclib` says 3.0.60 or newer.
 
 Tags are not removed once published, so an old one stays installable. Take the
-newest release rather than pinning to an exact alpha.
+newest release rather than pinning to an exact one.

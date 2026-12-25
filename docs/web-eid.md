@@ -1,7 +1,7 @@
 # Web eID (the ID card)
 
-Web eID is how a browser reaches an Estonian ID card. The older plugins are
-being retired: e-services must move to it by the end of 2026.
+Web eID is how a browser reaches an Estonian ID card. It replaces the
+older plugins, with the end of 2026 as the deadline for e-services to move.
 
 Three things are involved and only one of them is this library. The person
 needs the Web eID browser extension and its native application installed, the
