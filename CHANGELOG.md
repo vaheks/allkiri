@@ -26,8 +26,8 @@ All notable changes to this project are documented here. The format follows
 
 - allkiri requires PHP 8.3 or newer. PHP 8.2 reaches end of life on
   2026-12-31 and gets no security fixes from php.net after that. CI runs
-  PHP 8.3, 8.4 and 8.5, and the lowest-dependencies and nightly integration
-  jobs run on 8.3.
+  PHP 8.3 to 8.6, and the lowest-dependencies and nightly integration jobs run
+  on 8.3.
 - The newer `phpseclib/phpseclib` also limits the PBKDF iteration count of an
   encrypted key, with which a crafted key could tie up the CPU
   (GHSA-w3p9-g4p2-h3rr, fixed in 3.0.58). In allkiri this is reachable only
