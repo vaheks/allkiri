@@ -189,7 +189,7 @@ is for a key you hold as a file ([signing.md](signing.md)).
   `aia.sk.ee`, `ocsp.eidpki.ee`, `ec.europa.eu` and `sr.riik.ee`, plus
   `siva.eesti.ee` if you use SiVa, and the lists of any other country you
   load.
-- **TLS that SK accepts.** From 2 November 2026, Mobile-ID and Smart-ID accept
+- **TLS that SK accepts.** Since 2 November 2026, Mobile-ID and Smart-ID accept
   only TLS 1.3 with `TLS_AES_256_GCM_SHA384`, or TLS 1.2 with
   `ECDHE-RSA-AES256-GCM-SHA384` or `DHE-RSA-AES256-GCM-SHA384`
   ([SK's notice](https://www.skidsolutions.eu/news/mobile-id-and-smart-id-endpoint-change-on-2-november-2026/)).
@@ -213,8 +213,14 @@ is for a key you hold as a file ([signing.md](signing.md)).
 - Trusted lists are cached.
 - Personal data stays out of your logs ([logging.md](logging.md)).
 - If you pin SK's TLS keys, the pins are in configuration and someone reads
-  [SK's news](https://www.skidsolutions.eu/news/). SK replaces the Smart-ID
-  production certificate, with a new key, on 6 October 2026.
+  [SK's news](https://www.skidsolutions.eu/news/), where a new certificate,
+  usually with a new key, is announced a few weeks ahead. This prints when the
+  Smart-ID one in use ends; for Mobile-ID, ask `mid.sk.ee`:
+
+  ```bash
+  openssl s_client -connect rp-api.smart-id.com:443 </dev/null 2>/dev/null | openssl x509 -noout -enddate
+  ```
+
 - A container signed in production opens in DigiDoc4 without warnings.
 
 [releasing.md](releasing.md) describes the smoke test this repository runs
