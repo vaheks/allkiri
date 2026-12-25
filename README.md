@@ -4,13 +4,13 @@ Estonian eID for PHP. Sign people in with an ID card, Mobile-ID or Smart-ID,
 have them sign documents, and check the signatures you receive. The documents
 are ASiC-E containers with XAdES signatures, the files DigiDoc4 opens.
 
-> **Status: release candidate.** The API is the one 1.0 will have, and what an
-> application stores with it keeps working on 1.0. Every means has signed people
-> in and signed documents against the production services, by hand, in
-> September 2026, including a Smart-ID QR code and the Smart-ID app on the same
-> phone. Before 1.0 the rest of the DigiDoc4 checklist and the production smoke
-> test have to be run and recorded ([releasing.md](docs/releasing.md)). A Thales
-> ID card, issued since November 2025, has not been tried.
+> **Status: stable.** The API follows semantic versioning, and what an
+> application stores with one 1.x release a later one reads
+> ([what the version covers](docs/releasing.md#what-the-version-number-covers)).
+> Every means has signed people in and signed documents against the production
+> services, and SiVa and DigiDoc4 accept the signatures
+> ([the record](docs/manual-testing.md)). **Not tried yet:** a Thales ID card,
+> issued since November 2025, and the ID card and Mobile-ID in Safari.
 
 ## Why
 
@@ -23,12 +23,10 @@ exists for PHP. `allkiri` is that library.
 ## Install
 
 ```bash
-composer require vaheks/allkiri:^1.0@RC
+composer require vaheks/allkiri
 ```
 
-Until 1.0.0 the releases are candidates, and Composer installs one only when
-asked, which is what `@RC` does. The PHP version and extensions it needs are under
-[Requirements](#requirements).
+The PHP version and extensions it needs are under [Requirements](#requirements).
 
 ## Quick start
 
@@ -168,7 +166,8 @@ before the first real person signs.
   every answer goes to your server.
 
 Both Estonian card PKIs are handled: IDEMIA cards (SK ID Solutions) and the
-Thales cards issued since November 2025 (Zetes).
+Thales cards issued since November 2025 (Zetes), though no Thales card has been
+tried yet.
 
 | Guide | |
 |---|---|

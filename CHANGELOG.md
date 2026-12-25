@@ -6,6 +6,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-25
+
+The first stable release. From here semantic versioning covers the API written
+down in `tests/fixtures/public-api.txt` and the JSON an application stores: a 1.x
+release reads what an earlier one wrote.
+
+What stood between the candidates and this release was manual, and is recorded in
+`docs/manual-testing.md`. Mobile-ID, Smart-ID and an IDEMIA ID card have each
+signed in production, and allkiri, SiVa production and DigiDoc4 accept the
+signatures.
+
+**Not tried yet:** a Thales ID card, issued since November 2025, and the ID card
+and Mobile-ID in Safari. Nothing is known to be wrong with them.
+
+Upgrade from `1.0.0-rc.4`, which needs no change; `@RC` can leave the version
+constraint. Coming from an alpha, read `1.0.0-rc.1` below for what moved.
+
 ### Added
 
 - The demo's pages name the version that is running, in the heading and the
@@ -1191,7 +1208,8 @@ needs contracts with SK. Those four are what 1.0 waits for. BDOC-TM (time-mark)
 signatures are not coming: SK stopped supporting them on 2023-11-01 and this
 library reports them as unsupported rather than validating them.
 
-[Unreleased]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.4...HEAD
+[Unreleased]: https://github.com/vaheks/allkiri/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.4...1.0.0
 [1.0.0-rc.4]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.3...1.0.0-rc.4
 [1.0.0-rc.3]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.2...1.0.0-rc.3
 [1.0.0-rc.2]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.1...1.0.0-rc.2

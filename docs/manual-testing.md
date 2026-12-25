@@ -63,8 +63,8 @@ Produce the containers with the integration suite or a short script, then:
 | 11 | A container allkiri signed with **demo Smart-ID** (RSA-PSS) opens in DigiDoc4 and shows the signature as valid | 2026-10-02 | Valid — in the beta with demo Smart-ID, and in 4.11.1.5434 with live, on 2026-09-18 with SHA-256; in the beta 4.3.0.4685 with SHA-512 on 2026-10-02. See below |
 | 12 | Signing in with a **test ID card** through Web eID, on an IDEMIA card | 2026-09-18 | Signed in — with a live IDEMIA card; no test card is available |
 | 13 | The same on a Thales card issued since November 2025 | | |
-| 14 | Signing a container with a test ID card; the result validates in allkiri and in SiVa | 2026-09-18 | Valid in DigiDoc4 and in allkiri, with a live card. SiVa not checked |
-| 15 | The same in Chrome, Firefox and Safari | 2026-10-02 | Chrome and Firefox: every means, sign-in and signing, with a live IDEMIA card. Safari: Smart-ID only; the card and Mobile-ID not tried there |
+| 14 | Signing a container with a test ID card; the result validates in allkiri and in SiVa | 2026-12-25 | Valid in allkiri and in SiVa production, and in DigiDoc4 on 2026-09-18 — with a live IDEMIA card |
+| 15 | The same in Chrome, Firefox and Safari | 2026-10-02 | Chrome and Firefox: every means, sign-in and signing, with a live IDEMIA card. Safari: Smart-ID only; the card and Mobile-ID have not been tried there, a known gap in 1.0 |
 | 16 | An **XAdES-LTA** container allkiri archived opens in DigiDoc4 and shows the signature as valid | 2026-10-02 | Valid in the beta 4.3.0.4685, shown as BES/time-stamp-archive with its archive timestamp — test Mobile-ID `60001019906` |
 
 ### The round of 2026-09-18
@@ -183,13 +183,19 @@ test corrected and the library as released.
 An application with one configuration for signing in and signing would have been
 refused the same way, so the library now asks for `QUALIFIED` in a sign-in.
 
+The same day a container was signed with a live IDEMIA card (ECDSA with SHA-512)
+in the demo's live deployment. allkiri and SiVa production both call it
+TOTAL-PASSED at LT, SiVa without a warning and as a qualified signature
+(`QESIG`). That was the last open part of item 14.
+
 ### What the round of 2026-09-18 settles for 1.0
 
 On 2026-10-01 it was decided that this round answers release gates 1 and 2 of
-[releasing.md](releasing.md#what-10-waits-for): the ID card on real hardware,
+[releasing.md](releasing.md#what-10-waited-for): the ID card on real hardware,
 and a real Smart-ID app reading the code off a screen, both in production. A
-**Thales card stays untested**, and 1.0 will say so in its release notes rather
-than wait for one. Item 15's other browsers are still to do.
+**Thales card stays untested**, and 1.0 says so in its release notes rather than
+wait for one. On 2026-12-25 the same was decided for the ID card and Mobile-ID in
+Safari, with no Mac at hand to try them on.
 
 The containers for the items that only need reading can be produced in one go.
 Each command below writes into `ALLKIRI_ARTEFACTS`, and each container it writes

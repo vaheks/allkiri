@@ -37,7 +37,7 @@ body:
     attributes:
       label: allkiri version
       description: The tag, or the branch and commit. `composer show vaheks/allkiri` prints it.
-      placeholder: 1.0.0-rc.4
+      placeholder: 1.0.0
     validations:
       required: true
 

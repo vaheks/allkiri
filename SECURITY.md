@@ -25,8 +25,8 @@ dependency. Report those to their maintainers.
 
 ## Supported versions
 
-Until 1.0 only the `main` branch is supported. After 1.0 the latest minor
-release is supported.
+The latest minor release of 1.x is supported: a fix comes as a new release of it.
+No alpha and no release candidate is supported any more.
 
 Every alpha before `0.7.0-alpha.1` carries five known flaws in how trust,
 signing certificates, revocation responders and timestamp authorities are

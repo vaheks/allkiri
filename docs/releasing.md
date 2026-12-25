@@ -1,9 +1,10 @@
 # Releasing
 
-## What 1.0 waits for
+## What 1.0 waited for
 
 Everything in the library is written and tested against the free Estonian test
-services. Four gates stand before 1.0, none of which software can pass by itself.
+services. Four gates stood before 1.0, none of which software can pass by itself,
+and the last was met on 2026-12-25.
 On 2026-10-01 it was decided that the production round of 2026-09-18, recorded
 in [manual-testing.md](manual-testing.md#the-round-of-2026-09-18), answers the
 first two: a real card and a real Smart-ID app against the production services
@@ -11,12 +12,13 @@ prove more than test material would, and no test ID card is available here.
 
 | # | Gate | What it needs | Status |
 |---|---|---|---|
-| 1 | The ID card on real hardware | a card, a reader and a person, through `examples/demo-app` over HTTPS, which [its README](../examples/demo-app/README.md#running-it) shows how to set up. Items 12 to 15 of [manual-testing.md](manual-testing.md) | **Met** on 2026-09-18 with a live IDEMIA card in production, in Chrome, and on 2026-10-02 in Firefox too. Safari has done Smart-ID only so far (item 15). **A Thales card is untested** and is named as a known gap in the 1.0 release notes rather than waited for |
+| 1 | The ID card on real hardware | a card, a reader and a person, through `examples/demo-app` over HTTPS, which [its README](../examples/demo-app/README.md#running-it) shows how to set up. Items 12 to 15 of [manual-testing.md](manual-testing.md) | **Met** on 2026-09-18 with a live IDEMIA card in production, in Chrome, and on 2026-10-02 in Firefox too. Safari has done Smart-ID only (item 15). **A Thales card is untested** and is named as a known gap in the 1.0 release notes rather than waited for |
 | 2 | A Smart-ID device link scanned | the Smart-ID app scanning the code that "Smart-ID without an identity code" draws in `examples/demo-app`. SK's mock scan already completes that sign-in (see [smart-id.md](smart-id.md#testing)); the gate is a real app reading the code off a screen | **Met** on 2026-09-18 in production: the QR code scanned with the Smart-ID app, and the app opened on the same phone |
-| 3 | The DigiDoc4 checklist | DigiDoc4 beta, pointed at the test trusted list, and the items of [manual-testing.md](manual-testing.md) | Still to do: 14's SiVa check, and the card and Mobile-ID in Safari (15). Items 1, 6 to 9, 11 with SHA-512 and 16 were done on 2026-10-02, 6 to 8 in production because the DigiDoc4 beta can no longer sign; 7 and 8 found the C14N 1.1 bug that 1.0.0-rc.2 fixes |
+| 3 | The DigiDoc4 checklist | DigiDoc4 beta, pointed at the test trusted list, and the items of [manual-testing.md](manual-testing.md) | **Met** on 2026-12-25 with 14's SiVa check. Items 1, 6 to 9, 11 with SHA-512 and 16 were done on 2026-10-02, 6 to 8 in production because the DigiDoc4 beta can no longer sign; 7 and 8 found the C14N 1.1 bug that 1.0.0-rc.2 fixes. **The card and Mobile-ID in Safari** (15) are untested, and named as a known gap like the Thales card |
 | 4 | A production smoke test | contracts with SK for Mobile-ID, Smart-ID and the timestamp service, and a machine whose public address SK has registered for them; revocation needs no contract ([going-live.md](going-live.md)). `composer test:live`, then open what it writes in DigiDoc4's default mode | **Met** on 2026-12-25 with 1.0.0-rc.4: Mobile-ID and Smart-ID both, and both containers valid in DigiDoc4 ([the round](manual-testing.md#the-round-of-2026-12-25)). SK has restricted the TLS cipher suites in production since 2 November 2026, so the same run proves those too (#50) |
 
-Gate 4 is the only one that costs money, and it is the one that matters most:
+Gate 4 is the only one that costs money, and it is the one that matters most, so
+it is worth running again when SK changes its services or a signing flow changes:
 production uses different endpoints, different relying-party credentials, a
 different trusted list and a timestamp service on a paid monthly plan. Nothing
 in the test environment proves any of that works.
@@ -47,13 +49,10 @@ Nothing scheduled can reach it. It lives in its own test suite, which neither
 `composer test` nor `composer test:integration` loads, and it refuses to run
 unless `ALLKIRI_LIVE_SMOKE=1` and `ALLKIRI_MODE=live` are both set.
 
-Until all four are recorded as done, the version stays below 1.0: an alpha, or
-from `1.0.0-rc.1` a release candidate.
-
-## Releasing, once the gates are met
+## Releasing
 
 ```bash
-# 1. The checklist is filled in, with dates and results.
+# 1. Whatever was tried by hand for this release is recorded, with its date.
 $EDITOR docs/manual-testing.md
 
 # 2. Unreleased becomes the version, with today's date, under a new empty
@@ -61,17 +60,18 @@ $EDITOR docs/manual-testing.md
 #    link for the version.
 $EDITOR CHANGELOG.md
 
-# 3. The status paragraph no longer says release candidate, and the install
-#    line loses its @RC.
-$EDITOR README.md
+# 3. The status paragraph still tells the truth, and the bug report form shows
+#    the new version.
+$EDITOR README.md .github/ISSUE_TEMPLATE/bug_report.yml
 
 # 4. Everything is green.
 composer check && composer test:js
 gh workflow run integration.yml
 
-# 5. Tag it. Tags carry no "v", like the ones before.
-git commit -am "release: 1.0.0" && git push
-git tag -s 1.0.0 -m "1.0.0" && git push origin 1.0.0
+# 5. Merge that as "release: <version>", then tag it on main. Tags carry no "v",
+#    like the ones before.
+git switch main && git pull --ff-only
+git tag -s <version> -m "…" && git push origin <version>
 ```
 
 Sign the tag. Packagist resolves a version to whatever the tag points at, so
@@ -88,27 +88,19 @@ the version from Composer, which takes it from the tag an application installs.
 Packagist publishes the tag through the GitHub hook, which has been in place
 since the repository went public.
 
-## Before 1.0
+The tag's message has a title line, what the release brings, and what is known
+not to have been tried.
 
-Releases before 1.0 were alphas up to `0.9.0-alpha.1`, and are release
-candidates from `1.0.0-rc.1` on. An application installs one with
-`composer require vaheks/allkiri:^1.0@RC`, as the README says. The package has
-been on [Packagist](https://packagist.org/packages/vaheks/allkiri) since the
-repository went public on 2026-09-17, and the GitHub hook publishes every tag,
-candidate or not.
+## Release candidates
 
-`1.0.0-rc.1` is the API 1.0 will have. From it on nothing in
-`tests/fixtures/public-api.txt` changes except to fix what is wrong, and a
-stored format does not change at all. What an application writes against a
-candidate keeps working on 1.0.0. Further candidates follow as fixes need them,
-until the gates above are met and 1.0.0 is tagged.
+Releases before 1.0 were alphas up to `0.9.0-alpha.1`, and candidates from
+`1.0.0-rc.1` to `1.0.0-rc.4`. `1.0.0-rc.1` fixed the API and the stored formats
+1.0 has.
 
-A candidate waits for no gates, only for the same care:
-
-1. Unreleased becomes the version in `CHANGELOG.md`, as in step 2 above.
-2. `composer check && composer test:js` pass, and CI is green on the commit.
-3. `git tag -s <version> -m "…"` with a title line, what the release brings and
-   what 1.0 still waits for, like the tags before it. Then push the tag.
+A change that wants trying in a real application first can go out as a candidate
+again, such as `1.1.0-rc.1`. It is released like any other version, and the
+GitHub hook publishes it too. Composer installs one only when asked:
+`composer require vaheks/allkiri:^1.1@RC`.
 
 ## When something is found
 
@@ -232,7 +224,7 @@ existing one means is major.
 
 ## Adding a constructor parameter
 
-After 1.0, a covered parameter cannot be added in the middle of a constructor,
+Since 1.0, a covered parameter cannot be added in the middle of a constructor,
 however much it belongs there. `SigningService` gained `$ltaExtender` next to
 `$ltExtender` during Phase 5 and every positional caller silently passed the
 wrong argument; PHPStan caught it only because the types differed. Add it after
