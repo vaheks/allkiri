@@ -1,9 +1,15 @@
 name: CI
 
+# Daily as well as on changes: composer.lock is not committed, so a new
+# advisory, or a new release of a dependency or a tool, can turn main red while
+# nobody touches it. See "What runs on a schedule" in docs/releasing.md.
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '43 4 * * *'
 
 permissions:
   contents: read
@@ -19,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: ['8.3', '8.4', '8.5']
+        php: ['8.3', '8.4', '8.5', '8.6']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

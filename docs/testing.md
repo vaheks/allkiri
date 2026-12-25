@@ -49,7 +49,7 @@ or Xdebug with `XDEBUG_MODE=coverage`. Without either, PHPUnit warns that no
 coverage driver is available, and because warnings fail this suite, the run
 fails too.
 
-CI measures it on every push and pull request, in a job of its own on PHP 8.4
+CI measures it on every run, in a job of its own on PHP 8.4
 with pcov. The summary is on the run's page, and the reports are kept as the
 `coverage` artifact for 14 days. Nothing fails on a percentage.
 

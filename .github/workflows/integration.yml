@@ -36,13 +36,17 @@ jobs:
       ALLKIRI_TEST_P12_PASSWORD: ${{ secrets.ALLKIRI_TEST_P12_PASSWORD }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Nothing here pushes, so there is no reason to leave a token behind.
+          persist-credentials: false
 
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
           php-version: '8.3'
           # zip is for the test suite only; the library uses zlib, which is
-          # compiled in. See the Requirements section of the README.
-          extensions: curl, dom, mbstring, openssl, zip
+          # compiled in. intl is optional for the library, and loaded here as
+          # in ci.yml. See the Requirements section of the README.
+          extensions: curl, dom, intl, mbstring, openssl, zip
           coverage: none
           tools: composer:v2
 

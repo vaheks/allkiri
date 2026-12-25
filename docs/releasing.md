@@ -117,20 +117,31 @@ affects. Hardening with no way to exploit it is an ordinary issue.
 
 Reports from outside arrive the same way; `SECURITY.md` is what tells people so.
 
-## The nightly integration run
+## What runs on a schedule
 
-`integration.yml` is the watch on the outside world: it notices when the
-Commission rotates the certificates that sign the European list of trusted
-lists, and when a demo service changes under us. Two things to know about it.
+`integration.yml` runs nightly and is the watch on the outside world: it
+notices when the Commission rotates the certificates that sign the European
+list of trusted lists, and when a demo service changes under us.
 
-It is scheduled, and **GitHub disables a scheduled workflow after 60 days with
-no activity in the repository**, without much of a notice. A quiet period is
-exactly when nobody is watching, so check that it still runs after one.
+`ci.yml` runs daily, besides on every push and pull request, and is the watch
+on what this library is built from. No lock file is committed, so CI installs
+whatever is newest: a new advisory, or a new release of a dependency or a tool,
+can break main without a commit. In December 2026 main was broken for eleven
+days before a Dependabot pull request showed it. When the audit of the oldest
+versions fails, the answer is a higher floor in `composer.json`.
 
-It has no failure handling of its own: a failed run is an email to whoever last
-touched the cron, and nothing else. If that stops being enough, give it a step
-that opens an issue — but keep the response bodies out of it, since they carry
-identity codes from the demo accounts.
+Two things to know about both.
+
+They are scheduled, and **GitHub disables a scheduled workflow after 60 days
+with no activity in the repository**, without much of a notice. A quiet period
+is exactly when nobody is watching, so check that they still run after one.
+
+They have no failure handling of their own: a failed run is an email to whoever
+last touched the cron, and nothing else. If that stops being enough, give them a
+step that opens an issue — but keep the response bodies of the integration run
+out of it, since they carry identity codes from the demo accounts. A download
+that GitHub refused with HTTP 429 says nothing about the library; run the failed
+job again.
 
 ## Versioning
 
