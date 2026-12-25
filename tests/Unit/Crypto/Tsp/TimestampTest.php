@@ -12,9 +12,11 @@ use Allkiri\Crypto\Tsp\PkiStatus;
 use Allkiri\Crypto\Tsp\TimestampException;
 use Allkiri\Crypto\Tsp\TimestampRequest;
 use Allkiri\Crypto\Tsp\TimestampResponse;
+use Allkiri\Crypto\Tsp\TimestampToken;
 use Allkiri\Crypto\Tsp\TimestampTokenVerifier;
 use Allkiri\Crypto\Tsp\TimestampVerificationException;
 use Allkiri\Crypto\Tsp\TspClient;
+use Allkiri\Crypto\UnsupportedAlgorithmException;
 use Allkiri\Http\HttpRequest;
 use Allkiri\Tests\Support\Clock\FrozenClock;
 use Allkiri\Tests\Support\Crypto\DerPatch;
@@ -26,6 +28,7 @@ use Allkiri\Tests\Support\Pki\TestPki;
 use Allkiri\Tests\Support\Pki\TestSignatures;
 use phpseclib3\Math\BigInteger;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversNothing]
@@ -189,6 +192,62 @@ final class TimestampTest extends TestCase
         $result = (new TspClient($http, MockTsa::URL))->timestamp('x');
 
         self::assertSame('1.2.840.113549.1.1.10', $result->token->signerInfo()->signatureAlgorithmOid());
+    }
+
+    /**
+     * RFC 3370 §3.2: rsaEncryption names an RSA signature whatever its digest,
+     * and CMS implementations must read it. SK's timestamp unit of 2014 wrote it.
+     */
+    public function testATsaNamingPlainRsaIsReadWithTheDigestItNamesBesideIt(): void
+    {
+        $http = new MockHttpClient();
+        MockTsa::register($http, new FrozenClock(), self::rsaTsa(TestPki::signerRsa()))->sign = TestSignatures::plainRsa(TestKey::fixture('signer-rsa'));
+
+        $signerInfo = (new TspClient($http, MockTsa::URL))->timestamp('x')->token->signerInfo();
+
+        self::assertSame(Oids::RSA_ENCRYPTION, $signerInfo->signatureAlgorithmOid(), 'as the token writes it');
+        self::assertSame(HashAlgorithm::SHA256, $signerInfo->signatureAlgorithm()->hash());
+    }
+
+    /**
+     * The digest named beside plain RSA is the only one tried, so a signature
+     * made over another, SHA-1 above all, does not verify.
+     */
+    #[DataProvider('otherDigests')]
+    public function testPlainRsaOverAnotherDigestDoesNotVerify(string $hashName): void
+    {
+        $http = new MockHttpClient();
+        MockTsa::register($http, new FrozenClock(), self::rsaTsa(TestPki::signerRsa()))->sign = TestSignatures::plainRsa(TestKey::fixture('signer-rsa'), $hashName);
+
+        try {
+            (new TspClient($http, MockTsa::URL))->timestamp('x');
+            self::fail('a signature over ' . $hashName . ' was accepted as one over SHA-256');
+        } catch (TimestampVerificationException $e) {
+            self::assertSame(TimestampVerificationException::REASON_BAD_SIGNATURE, $e->reason);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function otherDigests(): iterable
+    {
+        yield 'SHA-1' => ['sha1'];
+        yield 'SHA-512' => ['sha512'];
+    }
+
+    public function testPlainRsaBesideADigestAllkiriDoesNotKnowIsUnsupported(): void
+    {
+        $http = new MockHttpClient();
+        MockTsa::register($http, new FrozenClock(), self::rsaTsa(TestPki::signerRsa()))->sign = TestSignatures::plainRsa(TestKey::fixture('signer-rsa'));
+        $token = (new TspClient($http, MockTsa::URL))->timestamp('x')->token;
+        // SHA-224 is the arc after SHA-512, so its OID is one byte away.
+        $sha256 = "\x60\x86\x48\x01\x65\x03\x04\x02\x01";
+        $signerInfo = TimestampToken::fromDer(str_replace($sha256, "\x60\x86\x48\x01\x65\x03\x04\x02\x04", $token->der()))->signerInfo();
+
+        $this->expectException(UnsupportedAlgorithmException::class);
+
+        $signerInfo->signatureAlgorithm();
     }
 
     public function testTheCallerSetsTheKeySizeFloor(): void

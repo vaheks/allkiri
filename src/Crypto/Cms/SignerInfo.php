@@ -9,6 +9,7 @@ use Allkiri\Crypto\Asn1\Maps\CmsMaps;
 use Allkiri\Crypto\Asn1\Node;
 use Allkiri\Crypto\Asn1\Oids;
 use Allkiri\Crypto\Certificate;
+use Allkiri\Crypto\HashAlgorithm;
 use Allkiri\Crypto\SignatureAlgorithmIdentifier;
 use Allkiri\Crypto\UnsupportedAlgorithmException;
 use phpseclib3\File\ASN1 as PhpseclibAsn1;
@@ -104,10 +105,23 @@ final class SignerInfo
     /**
      * The signature algorithm with its parameters.
      *
+     * A signer may name its algorithm rsaEncryption, which says nothing of the
+     * digest: RFC 3370 §3.2 requires CMS implementations to read it. The digest
+     * is then the one in digestAlgorithm. The signature covers that choice,
+     * because PKCS#1 v1.5 puts the digest's name inside it.
+     *
      * @throws UnsupportedAlgorithmException when it is not one allkiri verifies
      */
     public function signatureAlgorithm(): SignatureAlgorithmIdentifier
     {
+        if ($this->signatureAlgorithmOid === Oids::RSA_ENCRYPTION) {
+            return SignatureAlgorithmIdentifier::fromOid(match (HashAlgorithm::fromOid($this->digestAlgorithmOid)) {
+                HashAlgorithm::SHA256 => '1.2.840.113549.1.1.11',
+                HashAlgorithm::SHA384 => '1.2.840.113549.1.1.12',
+                HashAlgorithm::SHA512 => '1.2.840.113549.1.1.13',
+            });
+        }
+
         return SignatureAlgorithmIdentifier::fromDer($this->signatureAlgorithmDer);
     }
 

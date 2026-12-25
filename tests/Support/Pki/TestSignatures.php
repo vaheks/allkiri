@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Allkiri\Tests\Support\Pki;
 
+use Allkiri\Crypto\Asn1\Oids;
 use Allkiri\Crypto\HashAlgorithm;
 use Allkiri\Crypto\Phpseclib;
 use Allkiri\Crypto\SignatureAlgorithm;
@@ -35,6 +36,23 @@ final class TestSignatures
             $signer = Phpseclib::ecPrivate(Phpseclib::ecPrivate($raw->withSignatureFormat('ASN1'))->withHash('sha1'));
 
             return [Asn1Encoders::algorithmIdentifier('1.2.840.10045.4.1'), Phpseclib::string($signer->sign($data))];
+        };
+    }
+
+    /**
+     * RSA PKCS#1 v1.5 named only as rsaEncryption, as CMS allows: the digest is
+     * the one the signer names beside it, which here is always SHA-256.
+     *
+     * @param string $hashName the digest really used, another one for negative tests
+     *
+     * @return \Closure(string): array{string, string} the AlgorithmIdentifier DER, and the signature over the data
+     */
+    public static function plainRsa(TestKey $key, string $hashName = 'sha256'): \Closure
+    {
+        return static function (string $data) use ($key, $hashName): array {
+            $signer = Phpseclib::rsaPrivate(Phpseclib::rsaPrivate(Phpseclib::rsaPrivate($key->raw)->withPadding(RSA::SIGNATURE_PKCS1))->withHash($hashName));
+
+            return [Asn1Encoders::algorithmIdentifier(Oids::RSA_ENCRYPTION, true), Phpseclib::string($signer->sign($data))];
         };
     }
 
