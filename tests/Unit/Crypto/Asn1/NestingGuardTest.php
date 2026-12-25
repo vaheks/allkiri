@@ -164,7 +164,7 @@ final class NestingGuardTest extends TestCase
         $file = (new \ReflectionClass(PhpseclibAsn1::class))->getFileName();
         self::assertIsString($file);
         $found = preg_match(
-            '/^    private static function decode_ber\(\$encoded, \$start = 0, \$encoded_pos = 0\)\R    \{\R(.*?)\R    \}\R/sm',
+            '/^    private static function decode_ber\(\$encoded, \$start = 0, \$encoded_pos = 0, \$end = null, \$depth = 0\)\R    \{\R(.*?)\R    \}\R/sm',
             (string) file_get_contents($file),
             $match,
         );
@@ -179,11 +179,11 @@ final class NestingGuardTest extends TestCase
         $source = strtr(<<<'PHP'
             final class AllkiriInstrumentedDecodeBer extends \phpseclib3\File\ASN1
             {
-                public static function decodeBer($encoded, $start = 0, $encoded_pos = 0)
+                public static function decodeBer($encoded, $start = 0, $encoded_pos = 0, $end = null, $depth = 0)
                 {
                     COUNTER::$deepest = max(COUNTER::$deepest, ++COUNTER::$depth);
                     try {
-                        return self::original($encoded, $start, $encoded_pos);
+                        return self::original($encoded, $start, $encoded_pos, $end, $depth);
                     } finally {
                         --COUNTER::$depth;
                     }
@@ -194,7 +194,7 @@ final class NestingGuardTest extends TestCase
                     return '';
                 }
 
-                private static function original($encoded, $start = 0, $encoded_pos = 0)
+                private static function original($encoded, $start = 0, $encoded_pos = 0, $end = null, $depth = 0)
                 {
                     BODY
                 }

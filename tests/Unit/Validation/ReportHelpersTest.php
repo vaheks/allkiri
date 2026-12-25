@@ -23,6 +23,7 @@ use Allkiri\Validation\Siva\SivaReport;
 use Allkiri\Validation\Siva\SivaSignature;
 use Allkiri\Validation\ValidationPolicy;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 #[CoversNothing]
@@ -169,13 +170,24 @@ final class ReportHelpersTest extends TestCase
         self::assertTrue($comparison->agrees());
     }
 
-    public function testTheVerdictsUseTheSameVocabulary(): void
+    /**
+     * Both sides name indications the same way, which is what makes a
+     * comparison meaningful rather than a translation exercise.
+     */
+    #[DataProvider('sharedVocabulary')]
+    public function testTheVerdictsUseTheSameVocabulary(string $siva, Indication|SubIndication $ours): void
     {
-        // Both sides name indications the same way, which is what makes a
-        // comparison meaningful rather than a translation exercise.
-        self::assertSame('TOTAL-PASSED', Indication::TotalPassed->value);
-        self::assertSame('INDETERMINATE', Indication::Indeterminate->value);
-        self::assertSame('TOTAL-FAILED', Indication::TotalFailed->value);
-        self::assertSame('NO_CERTIFICATE_CHAIN_FOUND', SubIndication::NoCertificateChainFound->value);
+        self::assertSame($siva, $ours->value);
+    }
+
+    /**
+     * @return iterable<string, array{string, Indication|SubIndication}>
+     */
+    public static function sharedVocabulary(): iterable
+    {
+        yield 'passed' => ['TOTAL-PASSED', Indication::TotalPassed];
+        yield 'indeterminate' => ['INDETERMINATE', Indication::Indeterminate];
+        yield 'failed' => ['TOTAL-FAILED', Indication::TotalFailed];
+        yield 'no chain' => ['NO_CERTIFICATE_CHAIN_FOUND', SubIndication::NoCertificateChainFound];
     }
 }
