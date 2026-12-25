@@ -14,7 +14,7 @@ prove more than test material would, and no test ID card is available here.
 | 1 | The ID card on real hardware | a card, a reader and a person, through `examples/demo-app` over HTTPS, which [its README](../examples/demo-app/README.md#running-it) shows how to set up. Items 12 to 15 of [manual-testing.md](manual-testing.md) | **Met** on 2026-09-18 with a live IDEMIA card in production, in Chrome, and on 2026-10-02 in Firefox too. Safari has done Smart-ID only so far (item 15). **A Thales card is untested** and is named as a known gap in the 1.0 release notes rather than waited for |
 | 2 | A Smart-ID device link scanned | the Smart-ID app scanning the code that "Smart-ID without an identity code" draws in `examples/demo-app`. SK's mock scan already completes that sign-in (see [smart-id.md](smart-id.md#testing)); the gate is a real app reading the code off a screen | **Met** on 2026-09-18 in production: the QR code scanned with the Smart-ID app, and the app opened on the same phone |
 | 3 | The DigiDoc4 checklist | DigiDoc4 beta, pointed at the test trusted list, and the items of [manual-testing.md](manual-testing.md) | Still to do: 14's SiVa check, and the card and Mobile-ID in Safari (15). Items 1, 6 to 9, 11 with SHA-512 and 16 were done on 2026-10-02, 6 to 8 in production because the DigiDoc4 beta can no longer sign; 7 and 8 found the C14N 1.1 bug that 1.0.0-rc.2 fixes |
-| 4 | A production smoke test | contracts with SK for Mobile-ID, Smart-ID and the timestamp service, and a machine whose public address SK has registered for them; revocation needs no contract ([going-live.md](going-live.md)). `composer test:live`, then open what it writes in DigiDoc4's default mode | Not run. SK has restricted the TLS cipher suites in production since 2 November 2026, so one run now proves both (#50) |
+| 4 | A production smoke test | contracts with SK for Mobile-ID, Smart-ID and the timestamp service, and a machine whose public address SK has registered for them; revocation needs no contract ([going-live.md](going-live.md)). `composer test:live`, then open what it writes in DigiDoc4's default mode | **Met** on 2026-12-25 with 1.0.0-rc.4: Mobile-ID and Smart-ID both, and both containers valid in DigiDoc4 ([the round](manual-testing.md#the-round-of-2026-12-25)). SK has restricted the TLS cipher suites in production since 2 November 2026, so the same run proves those too (#50) |
 
 Gate 4 is the only one that costs money, and it is the one that matters most:
 production uses different endpoints, different relying-party credentials, a
@@ -29,7 +29,11 @@ ALLKIRI_LIVE_SMOKE=1 ALLKIRI_ARTEFACTS=/some/directory composer test:live
 ```
 
 The directory has to exist. A server that runs the application without its
-development dependencies needs a checkout of its own for this.
+development dependencies needs a checkout of its own for this. If nothing
+follows PHPUnit's "Configuration:" line, look for New Relic in `php -m`: with
+its extension loaded, PHPUnit was seen to loop before the first test. With the
+same variables, `php -d newrelic.enabled=0 vendor/bin/phpunit --testsuite LiveSmoke`
+gets past that.
 
 It signs once with Mobile-ID and once with Smart-ID, prints each verification
 code, writes both containers out for DigiDoc4, and validates them with our own

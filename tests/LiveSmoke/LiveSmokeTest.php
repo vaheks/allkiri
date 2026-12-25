@@ -120,12 +120,13 @@ final class LiveSmokeTest extends TestCase
         $code = self::required('ALLKIRI_LIVE_SMARTID_CODE');
 
         $allkiri = $this->allkiri();
-        // QSCD, because that is what a qualified signature requires.
+        // QSCD, because that is what a qualified signature requires. A sign-in
+        // cannot ask for it.
         $configuration = $this->config->smartId->withCertificateLevel(CertificateLevel::Qscd);
 
         // One authentication, only to learn which device to send the signature
         // request to.
-        $authenticator = $allkiri->smartIdAuthenticator($configuration);
+        $authenticator = $allkiri->smartIdAuthenticator($this->config->smartId);
         $session = $authenticator->startNotification(
             SemanticsIdentifier::estonian($code),
             self::interactions('allkiri production smoke test'),

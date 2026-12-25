@@ -211,6 +211,13 @@ final class SmartIdClient
     private function authenticationRequest(string $rpChallenge, Interactions $interactions, ?CertificateLevel $level, ?string $initialCallbackUrl = null): array
     {
         SmartIdSession::requireUsableCallbackUrl($initialCallbackUrl);
+        // The service takes QSCD for a signature and refuses it for a sign-in,
+        // where an application with one configuration for both would ask for it.
+        // It reports either level as QUALIFIED, so nothing weaker is accepted.
+        $level ??= $this->configuration->certificateLevel;
+        if ($level === CertificateLevel::Qscd) {
+            $level = CertificateLevel::Qualified;
+        }
         $request = [
             'signatureProtocol' => self::PROTOCOL_ACSP_V2,
             'signatureProtocolParameters' => [

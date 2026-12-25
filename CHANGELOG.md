@@ -11,6 +11,16 @@ All notable changes to this project are documented here. The format follows
 - The demo's pages name the version that is running, in the heading and the
   title, so that whoever updates a deployed copy can see whether it took.
 
+### Fixed
+
+- A Smart-ID configuration at the level `QSCD` can sign people in. Smart-ID
+  takes that level for a signature and refuses it for a sign-in, so an
+  application that used one configuration for both had every sign-in answered
+  with "QSCD certificate level not supported for authentication". Sign-ins now
+  ask for `QUALIFIED` there, which is what the service reports for either level.
+  Until you upgrade, leave the level at its default for signing in and raise it
+  for signing only: `$configuration->withCertificateLevel(CertificateLevel::Qscd)`.
+
 ## [1.0.0-rc.4] - 2026-12-25
 
 The fourth release candidate, for one fix found while trying out `1.0.0-rc.3`:

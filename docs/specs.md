@@ -103,7 +103,9 @@ Endpoints (relative to the base URL): `POST /signature/certificate/{documentNumb
 
 Protocols: `ACSP_V2` for authentication, `RAW_DIGEST_SIGNATURE` for signing, both
 with `rsassa-pss` (MGF1 over the same hash, salt = digest length, trailer
-`0xbc`). Certificate levels `ADVANCED`, `QUALIFIED`, `QSCD`. Interactions
+`0xbc`). Certificate levels `ADVANCED`, `QUALIFIED`, `QSCD`, the last for
+certificates and signatures only: an authentication that asks for it gets a 400
+(seen on demo and in production on 2026-12-25). Interactions
 `displayTextAndPIN` (60 characters), `confirmationMessage` and
 `confirmationMessageAndVerificationCodeChoice` (200), sent base64-encoded as a
 JSON array. A notification authentication must send `vcType: numeric4` and gets

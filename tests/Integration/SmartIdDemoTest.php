@@ -129,6 +129,22 @@ final class SmartIdDemoTest extends IntegrationTestCase
     }
 
     /**
+     * An application may keep one configuration, at the level its signatures
+     * need. Smart-ID refuses that level for a sign-in.
+     */
+    public function testAConfigurationMadeForSigningAlsoSignsIn(): void
+    {
+        $configuration = $this->configuration()->withCertificateLevel(CertificateLevel::Qscd);
+        $allkiri = $this->allkiri();
+        $authenticator = $allkiri->smartIdAuthenticator($configuration);
+
+        $session = $authenticator->startNotification(new DocumentNumber(self::OK_DOCUMENT), self::interactions());
+        $identity = $authenticator->authenticate($session, new SmartIdPoller($allkiri->smartIdClient($configuration)));
+
+        self::assertSame('50001029996', $identity->identityCode);
+    }
+
+    /**
      * A person can be addressed without knowing which of their accounts will
      * answer; the session reports the one that did.
      */

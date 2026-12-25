@@ -12,6 +12,9 @@ namespace Allkiri\SmartId;
  * qualified electronic signature needs. The service answers a `Qscd` request
  * with a certificate reported as `QUALIFIED`, so the two are the same level
  * when the answer comes back.
+ *
+ * `Qscd` is for signatures. The service refuses it for a sign-in, so there the
+ * library asks for `Qualified` instead.
  */
 enum CertificateLevel: string
 {
