@@ -50,7 +50,10 @@ jobs:
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
 
+      # PHP CS Fixer refuses to run on a PHP newer than the syntax it knows, 8.5
+      # so far. Style does not depend on the version, and the other jobs check it.
       - name: Coding standard
+        if: matrix.php != '8.6'
         run: composer cs:check
 
       - name: Static analysis
