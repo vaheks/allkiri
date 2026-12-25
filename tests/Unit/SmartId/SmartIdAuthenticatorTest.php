@@ -174,6 +174,41 @@ final class SmartIdAuthenticatorTest extends TestCase
         self::assertSame('rsassa-pss', $parameters['signatureAlgorithm']);
     }
 
+    /**
+     * @return iterable<string, array{\Closure(SmartIdAuthenticator, ?CertificateLevel): SmartIdSession}>
+     */
+    public static function waysToSignIn(): iterable
+    {
+        yield 'a notification' => [static fn(SmartIdAuthenticator $authenticator, ?CertificateLevel $level): SmartIdSession => $authenticator->startNotification(self::identity(), self::interactions(), $level)];
+        yield 'a device link for a known person' => [static fn(SmartIdAuthenticator $authenticator, ?CertificateLevel $level): SmartIdSession => $authenticator->startDeviceLink(self::identity(), self::interactions(), $level)];
+        yield 'a device link for anyone' => [static fn(SmartIdAuthenticator $authenticator, ?CertificateLevel $level): SmartIdSession => $authenticator->startAnonymous(self::interactions(), $level)];
+    }
+
+    /**
+     * Smart-ID takes QSCD for a signature and refuses it for a sign-in, so an
+     * application with one configuration for both could sign nobody in.
+     *
+     * @param \Closure(SmartIdAuthenticator, ?CertificateLevel): SmartIdSession $start
+     */
+    #[DataProvider('waysToSignIn')]
+    public function testASignInAsksForQualifiedWhereQscdIsWanted(\Closure $start): void
+    {
+        $configured = new SmartIdAuthenticator(
+            new SmartIdClient($this->service->configuration()->withCertificateLevel(CertificateLevel::Qscd), $this->http),
+            $this->trustedChainBuilder(),
+            $this->ocspClient(),
+            clock: $this->clock,
+        );
+
+        foreach ([[$configured, null], [$this->authenticator(), CertificateLevel::Qscd]] as [$authenticator, $level]) {
+            $session = $start($authenticator, $level);
+            self::assertSame('QUALIFIED', $this->service->lastRequestTo('/authentication/')['certificateLevel']);
+
+            $this->service->flowType = $session->isDeviceLink() ? FlowType::Qr : FlowType::Notification;
+            self::assertSame(self::IDENTITY_CODE, $authenticator->poll($session)?->identityCode);
+        }
+    }
+
     public function testASuccessfulAuthenticationNamesThePerson(): void
     {
         $authenticator = $this->authenticator($this->trustedChainBuilder());

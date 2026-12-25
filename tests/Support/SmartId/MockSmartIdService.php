@@ -172,6 +172,16 @@ final class MockSmartIdService
             $body = \is_array($decoded) ? $decoded : [];
             $this->received[] = ['path' => $path, 'body' => $body];
 
+            // As SK answers, on demo and in production alike.
+            if (str_starts_with($path, '/authentication/') && ($body['certificateLevel'] ?? null) === CertificateLevel::Qscd->value) {
+                return self::json(400, [
+                    'type' => 'about:blank',
+                    'title' => 'Bad Request',
+                    'status' => 400,
+                    'detail' => 'Invalid request parameters found',
+                    'errors' => [['detail' => 'QSCD certificate level not supported for authentication', 'paramName' => 'certificateLevel', 'pointer' => '/certificateLevel']],
+                ]);
+            }
             if (str_starts_with($path, '/signature/certificate/')) {
                 return $this->certificateResponse();
             }

@@ -61,6 +61,10 @@ Ask for `Qscd` when you want a qualified electronic signature. The service
 answers a `Qscd` request with a certificate it reports as `QUALIFIED`, which the
 library treats as satisfying it.
 
+`Qscd` is a level for signatures: Smart-ID refuses it for a sign-in. Where a
+sign-in would ask for it, the library asks for `Qualified`, so one configuration
+serves both.
+
 A level passed to `startNotification()`, `startDeviceLink()` or
 `startAnonymous()` replaces the configured one for that session. The session
 remembers it, and the answer must satisfy it. The service reports the level

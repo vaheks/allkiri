@@ -164,6 +164,25 @@ a second signature in DigiDoc4 and uploaded to the demo again, shows both
 signatures as valid. That leaves no item of the checklist that needs DigiDoc4
 to sign.
 
+### The round of 2026-12-25
+
+The production smoke test, `composer test:live`, with `1.0.0-rc.4` on the demo
+application's live server, by the author. It answers release gate 4.
+
+| Container | Signed with | allkiri | SiVa production | DigiDoc4 4.11.2.5443 |
+|---|---|---|---|---|
+| `live-mobile-id.asice` | a real Mobile-ID (ECDSA with SHA-256) | valid, LT | TOTAL-PASSED, LT | valid |
+| `live-smart-id.asice` | a real Smart-ID (RSA-PSS with SHA-256) | valid, LT | TOTAL-PASSED, LT | valid |
+
+It took more than one run. In the first that got as far as signing, Mobile-ID
+passed and Smart-ID refused the request before anything was signed: the test
+asked for the level `QSCD` for its sign-in, and Smart-ID takes that level only
+for a signature. Smart-ID then passed in a run of its own, with that line of the
+test corrected and the library as released.
+
+An application with one configuration for signing in and signing would have been
+refused the same way, so the library now asks for `QUALIFIED` in a sign-in.
+
 ### What the round of 2026-09-18 settles for 1.0
 
 On 2026-10-01 it was decided that this round answers release gates 1 and 2 of
