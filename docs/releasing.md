@@ -28,9 +28,14 @@ cp .env.example .env      # fill in the five live values, plus your own phone an
 ALLKIRI_LIVE_SMOKE=1 ALLKIRI_ARTEFACTS=/some/directory composer test:live
 ```
 
+The directory has to exist. A server that runs the application without its
+development dependencies needs a checkout of its own for this.
+
 It signs once with Mobile-ID and once with Smart-ID, prints each verification
-code, validates both containers with our own validator and with SiVa production,
-and writes them out for DigiDoc4. Two phone interactions are needed for Smart-ID:
+code, writes both containers out for DigiDoc4, and validates them with our own
+validator and with SiVa production. They are written before they are validated,
+so when SiVa's bot protection refuses every attempt and the test fails, what was
+paid for is still there. Two phone interactions are needed for Smart-ID:
 signing addresses a device rather than a person, and learning which device costs
 an authentication.
 

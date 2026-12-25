@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-rc.4] - 2026-12-25
+
+The fourth release candidate, for one fix found while trying out `1.0.0-rc.3`:
+sound signatures with a certain kind of older RSA timestamp were not accepted.
+They validate now. Nothing in the API changes; upgrade from `1.0.0-rc.3`.
+
 ### Fixed
 
 - A timestamp that names its signature algorithm `rsaEncryption` is read. That
@@ -1170,7 +1176,8 @@ needs contracts with SK. Those four are what 1.0 waits for. BDOC-TM (time-mark)
 signatures are not coming: SK stopped supporting them on 2023-11-01 and this
 library reports them as unsupported rather than validating them.
 
-[Unreleased]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.3...HEAD
+[Unreleased]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.4...HEAD
+[1.0.0-rc.4]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.3...1.0.0-rc.4
 [1.0.0-rc.3]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.2...1.0.0-rc.3
 [1.0.0-rc.2]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.1...1.0.0-rc.2
 [1.0.0-rc.1]: https://github.com/vaheks/allkiri/compare/0.9.0-alpha.1...1.0.0-rc.1

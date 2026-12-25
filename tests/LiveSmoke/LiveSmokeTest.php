@@ -19,6 +19,8 @@ use Allkiri\SmartId\SemanticsIdentifier;
 use Allkiri\SmartId\SmartIdPoller;
 use Allkiri\Validation\Report\Indication;
 use Allkiri\Validation\Siva\SivaClient;
+use Allkiri\Validation\Siva\SivaException;
+use Allkiri\Validation\Siva\SivaReport;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
@@ -34,7 +36,9 @@ use PHPUnit\Framework\TestCase;
  *   - it needs ALLKIRI_LIVE_SMOKE=1, which nothing scheduled sets;
  *   - it needs ALLKIRI_MODE=live with real relying-party credentials;
  *   - it needs a phone number and identity code belonging to whoever is running
- *     it, because a real request goes to a real phone.
+ *     it, because a real request goes to a real phone;
+ *   - it needs ALLKIRI_ARTEFACTS to name a directory, because each container is
+ *     evidence that was paid for, and is written there before anyone judges it.
  *
  * Run it, then record the result in docs/manual-testing.md:
  *
@@ -56,7 +60,13 @@ use PHPUnit\Framework\TestCase;
 #[CoversNothing]
 final class LiveSmokeTest extends TestCase
 {
+    /** How often to ask SiVa while its bot protection answers instead, and the pause between. */
+    private const SIVA_ATTEMPTS = 4;
+    private const SIVA_PAUSE_SECONDS = 30;
+
     private Config $config;
+
+    private string $artefacts;
 
     protected function setUp(): void
     {
@@ -78,6 +88,12 @@ final class LiveSmokeTest extends TestCase
             self::markTestSkipped('ALLKIRI_LIVE_SMOKE is set but ALLKIRI_MODE is not "live", so this would prove nothing.');
         }
         $this->config = $config;
+
+        $directory = getenv('ALLKIRI_ARTEFACTS');
+        if (!\is_string($directory) || !is_dir($directory) || !is_writable($directory)) {
+            self::markTestSkipped('ALLKIRI_ARTEFACTS has to name an existing directory to write to. The signed containers are the evidence for the release gate, so nothing is signed before there is a place to keep them.');
+        }
+        $this->artefacts = rtrim($directory, '/\\');
     }
 
     public function testARealMobileIdSignatureIsAcceptedEverywhere(): void
@@ -138,7 +154,10 @@ final class LiveSmokeTest extends TestCase
     }
 
     /**
-     * Both validators, and the artefact kept for DigiDoc4.
+     * The artefact kept for DigiDoc4, and both validators.
+     *
+     * It is kept first. The signature has been paid for by now, and whatever a
+     * validator makes of it, the container can be looked at and validated again.
      *
      * SiVa production is the opinion that matters here: it is the service the
      * Estonian state runs, on the production trust list, with no test anchors
@@ -146,6 +165,10 @@ final class LiveSmokeTest extends TestCase
      */
     private function assertAcceptedEverywhere(string $bytes, string $name): void
     {
+        $path = $this->artefacts . \DIRECTORY_SEPARATOR . $name;
+        self::assertSame(\strlen($bytes), file_put_contents($path, $bytes), 'the container could not be written to ' . $path);
+        fwrite(\STDERR, \sprintf("Signed container kept at %s\n", $path));
+
         $report = $this->allkiri()->validator()->validate($bytes, $name);
         $signature = $report->signatures[0];
         self::assertSame(
@@ -155,8 +178,7 @@ final class LiveSmokeTest extends TestCase
         );
         self::assertSame(SignatureLevel::LT, $signature->format);
 
-        $siva = new SivaClient($this->http(60), (string) $this->config->environment->sivaUrl);
-        $sivaReport = $siva->validate($bytes, $name);
+        $sivaReport = $this->askSiva($bytes, $name);
         self::assertSame('ASiC-E', $sivaReport->signatureForm);
         self::assertSame(
             'TOTAL-PASSED',
@@ -164,8 +186,27 @@ final class LiveSmokeTest extends TestCase
             implode('; ', $sivaReport->signatures[0]->errors),
         );
         self::assertSame('XAdES_BASELINE_LT', $sivaReport->signatures[0]->signatureFormat);
+    }
 
-        self::saveArtefact($name, $bytes);
+    /**
+     * SiVa's verdict, asked for again while the bot protection in front of it
+     * answers instead. Unlike the integration suite, which skips after that,
+     * this fails: without SiVa's verdict the gate is not met.
+     */
+    private function askSiva(string $bytes, string $name): SivaReport
+    {
+        $siva = new SivaClient($this->http(60), (string) $this->config->environment->sivaUrl);
+        for ($attempt = 1; ; ++$attempt) {
+            try {
+                return $siva->validate($bytes, $name);
+            } catch (SivaException $e) {
+                if ($e->reason !== SivaException::REASON_CHALLENGED || $attempt === self::SIVA_ATTEMPTS) {
+                    throw $e;
+                }
+            }
+            fwrite(\STDERR, \sprintf("SiVa's bot protection answered, asking again in %d seconds\n", self::SIVA_PAUSE_SECONDS));
+            sleep(self::SIVA_PAUSE_SECONDS);
+        }
     }
 
     private function allkiri(): Allkiri
@@ -199,18 +240,5 @@ final class LiveSmokeTest extends TestCase
         }
 
         return trim($value);
-    }
-
-    /**
-     * Keep the container: it is the evidence for the release gate, and the thing
-     * to open in DigiDoc4's default mode.
-     */
-    private static function saveArtefact(string $name, string $bytes): void
-    {
-        $directory = getenv('ALLKIRI_ARTEFACTS');
-        if (!\is_string($directory) || $directory === '' || !is_dir($directory)) {
-            return;
-        }
-        file_put_contents(rtrim($directory, '/\\') . \DIRECTORY_SEPARATOR . $name, $bytes);
     }
 }
