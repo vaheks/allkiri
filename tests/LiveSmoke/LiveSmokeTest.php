@@ -28,8 +28,8 @@ use PHPUnit\Framework\TestCase;
  * The production smoke test: one real signature by each remote mean, against
  * the live services, validated by us and by SiVa production.
  *
- * This is the last gate before 1.0, and the only test here that costs money and
- * needs a person. It is deliberately hard to run by accident:
+ * This was the last gate before 1.0, and is the only test here that costs money
+ * and needs a person. It is deliberately hard to run by accident:
  *
  *   - it lives in its own test suite, so `composer test` and
  *     `composer test:integration` never load it;
