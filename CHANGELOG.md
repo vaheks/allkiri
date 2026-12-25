@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.0.0-rc.3] - 2026-12-25
+
+The third release candidate, for one security fix: a container with an
+oversized RSA key could hold a process for many seconds, because allkiri
+accepted a phpseclib that puts no limit on it. Nothing in the API changes;
+upgrade from `1.0.0-rc.2`.
+
+It needs PHP 8.3. On PHP 8.2 Composer stays on `1.0.0-rc.2`, where
+`composer update phpseclib/phpseclib` brings the same fix.
+
 ### Security
 
 - Validating a container can no longer be slowed by an oversized RSA key.
@@ -1150,7 +1160,8 @@ needs contracts with SK. Those four are what 1.0 waits for. BDOC-TM (time-mark)
 signatures are not coming: SK stopped supporting them on 2023-11-01 and this
 library reports them as unsupported rather than validating them.
 
-[Unreleased]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.2...HEAD
+[Unreleased]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.3...HEAD
+[1.0.0-rc.3]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.2...1.0.0-rc.3
 [1.0.0-rc.2]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.1...1.0.0-rc.2
 [1.0.0-rc.1]: https://github.com/vaheks/allkiri/compare/0.9.0-alpha.1...1.0.0-rc.1
 [0.9.0-alpha.1]: https://github.com/vaheks/allkiri/compare/0.8.0-alpha.1...0.9.0-alpha.1
