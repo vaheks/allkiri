@@ -7,17 +7,19 @@
  * @var string|null                                $problem
  */
 $e = static fn(string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+$version = $e(\Allkiri\Http\UserAgent::version());
 ?>
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>allkiri demo</title>
+<title>allkiri demo <?= $version ?></title>
 <style>
   :root { color-scheme: light dark; --line: #8884; }
   body { font: 16px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
   h1 { font-size: 1.4rem; }
+  .version { font-weight: normal; overflow-wrap: anywhere; }
   section { border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.2rem; margin: 1rem 0; }
   .bad { color: #c00; }
   .note { font-size: .85rem; opacity: .75; }
@@ -25,7 +27,7 @@ $e = static fn(string $text): string => htmlspecialchars($text, ENT_QUOTES | ENT
 </head>
 <body>
 
-<h1>allkiri demo</h1>
+<h1>allkiri demo <span class="version"><?= $version ?></span></h1>
 
 <section>
 <?php if ($signedIn !== null) { ?>

@@ -6,6 +6,7 @@ namespace Allkiri\Tests\Unit\Examples;
 
 use Allkiri\Container\AsicReader;
 use Allkiri\Container\DataFile;
+use Allkiri\Http\UserAgent;
 use Allkiri\SmartId\Interactions;
 use Allkiri\SmartId\SmartIdSession;
 use Allkiri\Tests\Support\Http\LocalHttpServer;
@@ -261,6 +262,22 @@ final class DemoAppTest extends TestCase
 
         self::assertSame(403, $refused['status'], $refused['body']);
         self::assertSame([], $refused['headers']['set-cookie'] ?? []);
+    }
+
+    /**
+     * Whoever updates a deployed copy has to see which one is running, so both
+     * pages name the version, and it is the one the library reports.
+     */
+    public function testBothPagesNameTheRunningVersion(): void
+    {
+        $version = htmlspecialchars(UserAgent::version(), ENT_QUOTES);
+
+        foreach (['/', '/smart-id/callback'] as $path) {
+            $body = self::request('GET', $path)['body'];
+
+            self::assertStringContainsString('<h1>allkiri demo <span class="version">' . $version . '</span></h1>', $body, $path);
+            self::assertStringContainsString('<title>allkiri demo ' . $version . '</title>', $body, $path);
+        }
     }
 
     public function testThePageLoadsAPinnedCopyOfWebEidJs(): void
