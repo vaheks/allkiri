@@ -52,6 +52,14 @@ final class Psr18HttpClientTest extends TestCase
         self::assertSame('payload', $response->body);
     }
 
+    public function testAHeaderNamedWithANumberIsMappedBack(): void
+    {
+        $response = self::answering(new Response(200, ['123' => 'x', 'Content-Type' => 'text/plain'], 'payload'))->send(HttpRequest::get('https://example.test/'));
+
+        self::assertSame('x', $response->header('123'));
+        self::assertSame('text/plain', $response->contentType());
+    }
+
     public function testClientExceptionBecomesTransportException(): void
     {
         $psr = new class implements ClientInterface {

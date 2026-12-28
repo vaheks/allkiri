@@ -61,7 +61,7 @@ final class Psr18HttpClient implements HttpClient
 
         $headers = [];
         foreach ($psrResponse->getHeaders() as $name => $values) {
-            // PHP turns a purely numeric header name into an int array key; restore the string.
+            // A name that is only a number stays an int here, cast or not; HttpResponse expects that.
             $headers[(string) $name] = implode(', ', $values);
         }
 
