@@ -10,7 +10,7 @@ final readonly class HttpResponse
     public array $headers;
 
     /**
-     * @param array<string, string> $headers any casing; normalised here
+     * @param array<int|string, string> $headers any casing; normalised here
      */
     public function __construct(
         public int $status,
@@ -19,7 +19,8 @@ final readonly class HttpResponse
     ) {
         $normalised = [];
         foreach ($headers as $name => $value) {
-            $normalised[strtolower($name)] = $value;
+            // PHP turns a name that is only a number into an int array key.
+            $normalised[strtolower((string) $name)] = $value;
         }
         $this->headers = $normalised;
     }

@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- An answer from a service with a header named only with a number, such as `123`,
+  is read like any other. It ended in a `TypeError`.
+
 ## [1.1.0] - 2026-12-28
 
 A security release. A container could be built that allkiri reports as valid

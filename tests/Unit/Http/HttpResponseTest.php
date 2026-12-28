@@ -20,6 +20,18 @@ final class HttpResponseTest extends TestCase
         self::assertNull($response->header('etag'));
     }
 
+    /**
+     * PHP turns such a name into an int when it is an array key, and an answer
+     * with one ended in a TypeError.
+     */
+    public function testAHeaderNamedWithANumberIsKeptLikeAnyOther(): void
+    {
+        $response = new HttpResponse(200, ['123' => 'x', 'Content-Type' => 'text/plain'], 'body');
+
+        self::assertSame('x', $response->header('123'));
+        self::assertSame('text/plain', $response->contentType());
+    }
+
     public function testContentTypeDropsParametersAndCase(): void
     {
         $response = new HttpResponse(200, ['Content-Type' => 'Application/OCSP-Response ; charset=binary'], '');
