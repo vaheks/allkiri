@@ -18,6 +18,9 @@ final readonly class ZipEntry
     public const METHOD_STORE = 0;
     public const METHOD_DEFLATE = 8;
 
+    public const FLAG_DATA_DESCRIPTOR = 0x0008;
+    public const FLAG_UTF8_NAME = 0x0800;
+
     public function __construct(
         public string $name,
         public int $method,
@@ -46,7 +49,16 @@ final readonly class ZipEntry
 
     public function hasDataDescriptor(): bool
     {
-        return ($this->flags & 0x08) !== 0;
+        return ($this->flags & self::FLAG_DATA_DESCRIPTOR) !== 0;
+    }
+
+    /**
+     * Whether the name goes beyond ASCII without the flag that says it is
+     * UTF-8, which leaves the encoding for each reader to guess.
+     */
+    public function hasUnmarkedName(): bool
+    {
+        return ($this->flags & self::FLAG_UTF8_NAME) === 0 && !mb_check_encoding($this->name, 'ASCII');
     }
 
     public function isDirectory(): bool
@@ -58,7 +70,7 @@ final readonly class ZipEntry
      * The entry's content, inflating it when necessary.
      *
      * @throws InvalidContainerException when the content does not match the
-     *                                   CRC-32 the archive records for it
+     *                                   size and the CRC-32 the archive records for it
      */
     public function content(): string
     {
@@ -69,6 +81,9 @@ final readonly class ZipEntry
         // digidoc4j only does when it reads from a stream.
         if (crc32($content) !== $this->crc32) {
             throw new InvalidContainerException(\sprintf('Entry "%s" is corrupt: its content does not match its CRC-32', $this->name));
+        }
+        if (\strlen($content) !== $this->uncompressedSize) {
+            throw new InvalidContainerException(\sprintf('Entry "%s" is corrupt: it holds %d bytes and the archive says %d', $this->name, \strlen($content), $this->uncompressedSize));
         }
 
         return $content;
@@ -82,15 +97,7 @@ final readonly class ZipEntry
         if ($this->method !== self::METHOD_DEFLATE) {
             throw new UnsupportedZipException(\sprintf('Entry "%s" uses unsupported compression method %d', $this->name, $this->method));
         }
-        if ($this->limit !== null) {
-            return $this->limit->inflate($this->name, $this->compressedData, $this->uncompressedSize);
-        }
 
-        $inflated = @gzinflate($this->compressedData);
-        if ($inflated === false) {
-            throw new UnsupportedZipException(\sprintf('Entry "%s" could not be decompressed', $this->name));
-        }
-
-        return $inflated;
+        return ($this->limit ?? InflationLimit::none())->inflate($this->name, $this->compressedData, $this->uncompressedSize);
     }
 }

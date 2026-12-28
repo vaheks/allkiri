@@ -15,6 +15,11 @@ use Allkiri\Exception\InvalidArgumentException;
  * Existing entries are re-emitted from their compressed bytes, so appending a
  * signature to a container never disturbs what was signed.
  *
+ * A name outside ASCII is marked as UTF-8, on a copied entry too. Without the
+ * mark an unzip tool reads it in a code page of its own, and SiVa refuses the
+ * container. Up to 1.0.0 allkiri wrote no mark, so copying is what repairs one
+ * of those: no signature covers a ZIP header.
+ *
  * @internal
  */
 final class ZipWriter
@@ -109,15 +114,20 @@ final class ZipWriter
         $offset = 0;
         foreach ($this->entries as $entry) {
             $name = $entry->name;
+            // The sizes are known here, so no entry needs a data descriptor.
+            $flags = $entry->flags & ~ZipEntry::FLAG_DATA_DESCRIPTOR;
+            if ($entry->hasUnmarkedName() && mb_check_encoding($name, 'UTF-8')) {
+                $flags |= ZipEntry::FLAG_UTF8_NAME;
+            }
             $record = "PK\x03\x04"
-                . pack('vvvvvVVVvv', $entry->versionNeeded, $entry->flags & ~0x08, $entry->method, $entry->dosTime, $entry->dosDate, $entry->crc32, $entry->compressedSize, $entry->uncompressedSize, \strlen($name), \strlen($entry->localExtra))
+                . pack('vvvvvVVVvv', $entry->versionNeeded, $flags, $entry->method, $entry->dosTime, $entry->dosDate, $entry->crc32, $entry->compressedSize, $entry->uncompressedSize, \strlen($name), \strlen($entry->localExtra))
                 . $name . $entry->localExtra . $entry->compressedData;
             $central .= "PK\x01\x02"
                 . pack(
                     'vvvvvvVVVvvvvvVV',
                     $entry->versionMadeBy,
                     $entry->versionNeeded,
-                    $entry->flags & ~0x08,
+                    $flags,
                     $entry->method,
                     $entry->dosTime,
                     $entry->dosDate,

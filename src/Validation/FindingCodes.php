@@ -15,6 +15,9 @@ final class FindingCodes
     public const MIMETYPE_INVALID = 'MIMETYPE_INVALID';
     public const MANIFEST_MISMATCH = 'MANIFEST_MISMATCH';
     public const NO_SIGNATURES = 'NO_SIGNATURES';
+
+    /** A warning: a file name beyond ASCII is not marked as UTF-8, and SiVa refuses such a container. */
+    public const FILE_NAME_NOT_MARKED_UTF8 = 'FILE_NAME_NOT_MARKED_UTF8';
     public const SIGNATURE_FILE_MALFORMED = 'SIGNATURE_FILE_MALFORMED';
 
     /** More signatures than the policy's maxSignatures; none of them is validated. */

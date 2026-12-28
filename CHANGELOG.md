@@ -6,6 +6,61 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-28
+
+A security release. A container could be built that allkiri reports as valid
+while other software shows a different file in it
+([GHSA-2g79-v36f-rq24](https://github.com/vaheks/allkiri/security/advisories/GHSA-2g79-v36f-rq24)).
+It also makes containers whose file names have letters such as õäöü acceptable to
+SiVa again. Upgrade from `1.0.0`, which needs no change.
+
+`FindingCodes` and `StructuralFinding` gain `FILE_NAME_NOT_MARKED_UTF8`, which is
+why this is a minor release. Nothing is removed or renamed.
+
+### Security
+
+- A container that shows another file in other software is refused, as
+  `NOT_A_CONTAINER`. allkiri read what the central directory of the ZIP lists and
+  did not look for anything it leaves out. An entry in no list, or behind the end
+  of a compressed stream, went unmentioned, and a reader that streams the archive,
+  such as Java's `ZipInputStream`, returned it. An extra field could also give a
+  stray entry the name of the signed file, and `unzip` extracted that one instead.
+  allkiri said `TOTAL-PASSED` each time: the signature was genuine, and so was the
+  file allkiri read. Making such a container takes one somebody has signed, and no
+  key. An application is exposed if it shows allkiri's verdict beside files it
+  takes from the container with something else, or passes the container on.
+  Affects every release up to and including 1.0.0.
+
+  Every byte of the archive must now belong to an entry, and an entry that readers
+  could take differently is refused. `docs/validation.md` lists the cases. They
+  are those SiVa refuses since 3.11.3, and every container of digidoc4j and
+  libdigidocpp in the test fixtures still reads.
+
+- A container with tens of thousands of entries no longer ties up the process
+  that reads it. Each entry added up the sizes of all those before it, so 32,000
+  empty ones, a container of 2.8 MB, took 17 seconds. They take under a second.
+  No signature was needed. Affects 0.6.0-alpha.1 up to and including 1.0.0.
+
+- A container with a file named only with a number, such as `2026`, gets a report.
+  Reading it ended in a `TypeError`, which an application has no reason to catch,
+  so an upload could break the request that validated it. allkiri also signed such
+  a file and then could not read its own container. `2026.pdf` was never affected.
+  Affects every release up to and including 1.0.0.
+
+### Fixed
+
+- A file name with letters beyond ASCII is marked as UTF-8 in the ZIP. Without the
+  mark SiVa 3.11.3 answers HTTP 400 instead of a report, and the next version of
+  libdigidocpp, which DigiDoc4 uses, refuses the container too. A container written
+  by an earlier release stays valid here, with the new warning
+  `FILE_NAME_NOT_MARKED_UTF8`. Reading it and writing it again with this release
+  repairs it, and the signatures stay valid; `docs/validation.md` shows how.
+
+### Documentation
+
+- Validation never fetches an address named in a certificate or a signature, so
+  there is no setting to limit it as there is in digidoc4j and SiVa (#89).
+
 ## [1.0.0] - 2026-12-25
 
 The first stable release. From here semantic versioning covers the API written
@@ -1208,7 +1263,8 @@ needs contracts with SK. Those four are what 1.0 waits for. BDOC-TM (time-mark)
 signatures are not coming: SK stopped supporting them on 2023-11-01 and this
 library reports them as unsupported rather than validating them.
 
-[Unreleased]: https://github.com/vaheks/allkiri/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/vaheks/allkiri/compare/1.1.0...HEAD
+[1.1.0]: https://github.com/vaheks/allkiri/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.4...1.0.0
 [1.0.0-rc.4]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.3...1.0.0-rc.4
 [1.0.0-rc.3]: https://github.com/vaheks/allkiri/compare/1.0.0-rc.2...1.0.0-rc.3

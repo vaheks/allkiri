@@ -55,12 +55,15 @@ final class AsicReader
         }
 
         $this->checkMimetype($entries, $findings);
+        $this->checkNames($entries, $findings);
 
         $manifest = null;
         $signatureFiles = [];
         $contents = [];
         foreach ($entries as $entry) {
             if ($entry->isDirectory()) {
+                // Empty, and read all the same: that is what shows it to be.
+                $entry->content();
                 continue;
             }
             $name = $entry->name;
@@ -77,6 +80,8 @@ final class AsicReader
             }
             if (str_starts_with($name, 'META-INF/')) {
                 $findings[] = new StructuralFinding(StructuralFinding::UNEXPECTED_META_INF_ENTRY, \sprintf('"%s" is not part of the ASiC-E format', $name), false);
+                // Its content is nobody's, but an entry can hide behind it.
+                $entry->content();
                 continue;
             }
             $contents[$name] = $entry->content();
@@ -94,6 +99,8 @@ final class AsicReader
 
         $dataFiles = [];
         foreach ($contents as $name => $content) {
+            // PHP turns a name that is only a number, such as 2026, into an int array key.
+            $name = (string) $name;
             $mediaType = $manifest->mediaTypeOf($name);
             if ($mediaType === null) {
                 $findings[] = new StructuralFinding(StructuralFinding::FILE_MISSING_MANIFEST_ENTRY, \sprintf('"%s" is in the container but not in the manifest', $name));
@@ -140,6 +147,29 @@ final class AsicReader
     private static function isSignatureFileName(string $name): bool
     {
         return preg_match('#^META-INF/signatures\d*\.xml\z#', $name) === 1;
+    }
+
+    /**
+     * A name beyond ASCII has to be marked as UTF-8 for every reader to read it
+     * alike. SiVa refuses a container where one is not, and so will DigiDoc4.
+     * allkiri itself wrote none of these marks up to 1.0.0, so what it signed
+     * then is accepted, with a warning that says how to repair it.
+     *
+     * @param list<ZipEntry>          $entries
+     * @param list<StructuralFinding> $findings
+     */
+    private function checkNames(array $entries, array &$findings): void
+    {
+        $unmarked = array_values(array_filter($entries, static fn(ZipEntry $entry): bool => $entry->hasUnmarkedName()));
+        if ($unmarked === []) {
+            return;
+        }
+        $others = \count($unmarked) - 1;
+        $findings[] = new StructuralFinding(StructuralFinding::FILE_NAME_NOT_MARKED_UTF8, \sprintf(
+            'The name "%s"%s is not marked as UTF-8 in the archive, and SiVa refuses such a container. Reading it and writing it again with allkiri adds the mark, and the signatures stay valid',
+            $unmarked[0]->name,
+            $others === 0 ? '' : \sprintf(' (and %d more)', $others),
+        ), false);
     }
 
     /**

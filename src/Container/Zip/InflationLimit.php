@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Allkiri\Container\Zip;
 
+use Allkiri\Container\InvalidContainerException;
 use Allkiri\Container\UnsupportedZipException;
 use Allkiri\Container\ZipBombException;
 use Allkiri\Exception\InvalidArgumentException;
@@ -49,6 +50,9 @@ final class InflationLimit
     /** @var array<string, int> what each entry inflated to */
     private array $inflated = [];
 
+    /** The sum of those, kept so that no entry has to add up the ones before it. */
+    private int $inflatedTotal = 0;
+
     public function __construct(
         private readonly int $packedBytes,
         private readonly int $thresholdBytes = self::DEFAULT_THRESHOLD_BYTES,
@@ -91,25 +95,25 @@ final class InflationLimit
         if ($this->unlimited) {
             return \PHP_INT_MAX;
         }
-        $used = 0;
-        foreach ($this->inflated as $entry => $size) {
-            if ($entry !== $name) {
-                $used += $size;
-            }
-        }
 
-        return $this->total() - $used;
+        return $this->total() - $this->inflatedTotal + ($this->inflated[$name] ?? 0);
     }
 
     /**
      * Decompress one entry, refusing to go past what is left.
      *
+     * The compressed stream has to fill the entry. Deflate marks its own end, so
+     * a stream can end before the entry's data does. A reader that streams the
+     * archive takes that for the end of the entry and reads what follows as the
+     * next one, which nothing else here would notice.
+     *
      * @param int $declaredSize the size the archive claims, which is checked
      *                          first because it costs nothing and because an
      *                          honest archive tells the truth there
      *
-     * @throws ZipBombException       when the entry would take more than its share
-     * @throws UnsupportedZipException when the data is not readable deflate
+     * @throws ZipBombException          when the entry would take more than its share
+     * @throws UnsupportedZipException   when the data is not readable deflate
+     * @throws InvalidContainerException when the data goes on after the stream ends
      */
     public function inflate(string $name, string $packed, int $declaredSize): string
     {
@@ -146,8 +150,19 @@ final class InflationLimit
                     $this->total(),
                 ));
             }
+            // Given more, PHP would start a new stream with it.
+            if (inflate_get_status($context) === ZLIB_STREAM_END) {
+                break;
+            }
+        }
+        if (inflate_get_status($context) !== ZLIB_STREAM_END) {
+            throw new UnsupportedZipException(\sprintf('Entry "%s" could not be decompressed: its data stops too early', $name));
+        }
+        if (inflate_get_read_len($context) !== \strlen($packed)) {
+            throw new InvalidContainerException(\sprintf('Entry "%s" holds data after its compressed content ends', $name));
         }
 
+        $this->inflatedTotal += \strlen($out) - ($this->inflated[$name] ?? 0);
         $this->inflated[$name] = \strlen($out);
 
         return $out;

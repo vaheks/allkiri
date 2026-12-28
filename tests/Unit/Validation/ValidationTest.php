@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace Allkiri\Tests\Unit\Validation;
 
 use Allkiri\Container\AsicContainer;
+use Allkiri\Container\AsicReader;
 use Allkiri\Container\AsicWriter;
 use Allkiri\Container\DataFile;
 use Allkiri\Container\Manifest;
+use Allkiri\Container\Zip\ZipEntry;
 use Allkiri\Container\Zip\ZipReader;
 use Allkiri\Container\Zip\ZipWriter;
 use Allkiri\Crypto\Asn1\Asn1;
@@ -28,6 +30,7 @@ use Allkiri\Signing\SignatureLevel;
 use Allkiri\Signing\SigningOptions;
 use Allkiri\Signing\SigningResult;
 use Allkiri\Tests\Support\Clock\FrozenClock;
+use Allkiri\Tests\Support\Container\RawZip;
 use Allkiri\Tests\Support\Crypto\DeepDer;
 use Allkiri\Tests\Support\Crypto\DerPatch;
 use Allkiri\Tests\Support\Http\MockHttpClient;
@@ -320,6 +323,96 @@ final class ValidationTest extends TestCase
         $report = $validator->validate($badXml);
         self::assertSame(Indication::TotalFailed, $report->signatures[0]->indication);
         self::assertTrue($report->signatures[0]->has(FindingCodes::SIGNATURE_FILE_MALFORMED));
+    }
+
+    /**
+     * Another reader shows a different leping.txt in each of these, and every
+     * one was TOTAL-PASSED up to 1.0.0: the signature is sound, and so is the
+     * file it covers.
+     *
+     * @return iterable<string, array{list<ZipEntry|string>, list<ZipEntry|string>}> what goes before the container's own entries, and after
+     */
+    public static function containersThatShowAnotherFile(): iterable
+    {
+        $other = RawZip::localRecord(RawZip::stored('leping.txt', 'Pay 999999 EUR'));
+        $secondName = RawZip::unicodePath('META-INF/note.txt', 'leping.txt');
+
+        yield 'an entry the directory does not list, first' => [[$other], []];
+        yield 'an entry the directory does not list, last' => [[], [$other]];
+        yield 'an entry behind a compressed stream' => [[], [RawZip::deflated('META-INF/note.txt', 'x', $other)]];
+        yield 'a stray entry with the file as its second name' => [[], [RawZip::stored('META-INF/note.txt', 'Pay 999999 EUR', 0, $secondName, $secondName)]];
+    }
+
+    /**
+     * @param list<ZipEntry|string> $before
+     * @param list<ZipEntry|string> $after
+     */
+    #[DataProvider('containersThatShowAnotherFile')]
+    public function testAContainerThatShowsAnotherFileElsewhereIsNotReportedOn(array $before, array $after): void
+    {
+        $fixture = new SigningFixture();
+        $result = $fixture->signingService->signWith(
+            AsicContainer::create(DataFile::fromString('leping.txt', 'Pay 100 EUR')),
+            LocalKeySigner::fromKeyPair(TestPki::signerEc256()),
+        );
+        $entries = ZipReader::read((new AsicWriter())->write($result->container));
+        $validator = self::validator($fixture);
+        self::assertTrue($validator->validate(RawZip::of(...$entries))->isValid(), 'rewriting the archive by itself changes nothing');
+
+        $report = $validator->validate(RawZip::of(...$before, ...$entries, ...$after));
+
+        self::assertFalse($report->isValid());
+        self::assertSame([], $report->signatures);
+        self::assertSame([FindingCodes::NOT_A_CONTAINER], array_map(static fn($f): string => $f->code, $report->containerFindings));
+    }
+
+    /**
+     * allkiri signed containers like this up to 1.0.0, so they stay valid. What
+     * they need is to be written again, which no signature notices.
+     */
+    public function testAnUnmarkedFileNameIsAWarningUntilTheContainerIsWrittenAgain(): void
+    {
+        $fixture = new SigningFixture();
+        $result = $fixture->signingService->signWith(
+            AsicContainer::create(DataFile::fromString('leping õäöü.txt', 'Tere')),
+            LocalKeySigner::fromKeyPair(TestPki::signerEc256()),
+        );
+        $marked = (new AsicWriter())->write($result->container);
+        $unmarked = RawZip::of(...array_map(
+            static fn(ZipEntry $e): ZipEntry => new ZipEntry($e->name, $e->method, 0, $e->crc32, $e->compressedSize, $e->uncompressedSize, 0, 0x21, $e->compressedData),
+            ZipReader::read($marked),
+        ));
+        $validator = self::validator($fixture);
+
+        $report = $validator->validate($unmarked);
+        self::assertTrue($report->isValid());
+        self::assertSame([FindingCodes::FILE_NAME_NOT_MARKED_UTF8], array_map(static fn($f): string => $f->code, $report->containerFindings));
+        self::assertNull($report->containerFindings[0]->indication, 'a warning decides nothing');
+
+        $rewritten = (new AsicWriter())->write((new AsicReader())->read($unmarked));
+        $report = $validator->validate($rewritten);
+        self::assertTrue($report->isValid());
+        self::assertSame([], $report->containerFindings);
+        self::assertSame($marked, $rewritten);
+    }
+
+    /**
+     * PHP turns such a name into an int when it is an array key, and reading the
+     * container ended in a TypeError rather than a report.
+     */
+    public function testAFileNamedWithANumberIsReadLikeAnyOther(): void
+    {
+        $fixture = new SigningFixture();
+        $result = $fixture->signingService->signWith(
+            AsicContainer::create(DataFile::fromString('2026', 'a'), DataFile::fromString('0', 'b'), DataFile::fromString('-5', 'c')),
+            LocalKeySigner::fromKeyPair(TestPki::signerEc256()),
+        );
+        $bytes = (new AsicWriter())->write($result->container);
+
+        self::assertSame(['2026', '0', '-5'], array_column((new AsicReader())->read($bytes)->dataFiles, 'name'));
+        $report = self::validator($fixture)->validate($bytes);
+        self::assertTrue($report->isValid());
+        self::assertSame([], $report->containerFindings);
     }
 
     public function testAnUntrustedSignerIsIndeterminateNotInvalid(): void

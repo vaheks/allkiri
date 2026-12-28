@@ -48,5 +48,10 @@ process for many seconds
 Run `composer update phpseclib/phpseclib`, and check that `composer show
 phpseclib/phpseclib` says 3.0.60 or newer.
 
+Every release up to and including `1.0.0` can report a container as valid while
+other software shows a different file in it
+([GHSA-2g79-v36f-rq24](https://github.com/vaheks/allkiri/security/advisories/GHSA-2g79-v36f-rq24)).
+Upgrade to `1.1.0` or newer.
+
 Tags are not removed once published, so an old one stays installable. Take the
 newest release rather than pinning to an exact one.

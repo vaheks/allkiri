@@ -163,6 +163,7 @@ final readonly class Allkiri\Container\StructuralFinding
     const NO_SIGNATURE_FILES = 'NO_SIGNATURE_FILES'
     const NO_DATA_FILES = 'NO_DATA_FILES'
     const UNEXPECTED_META_INF_ENTRY = 'UNEXPECTED_META_INF_ENTRY'
+    const FILE_NAME_NOT_MARKED_UTF8 = 'FILE_NAME_NOT_MARKED_UTF8'
     property readonly string $code
     property readonly string $message
     property readonly bool $fatal
@@ -1296,6 +1297,7 @@ final class Allkiri\Validation\FindingCodes
     const MIMETYPE_INVALID = 'MIMETYPE_INVALID'
     const MANIFEST_MISMATCH = 'MANIFEST_MISMATCH'
     const NO_SIGNATURES = 'NO_SIGNATURES'
+    const FILE_NAME_NOT_MARKED_UTF8 = 'FILE_NAME_NOT_MARKED_UTF8'
     const SIGNATURE_FILE_MALFORMED = 'SIGNATURE_FILE_MALFORMED'
     const TOO_MANY_SIGNATURES = 'TOO_MANY_SIGNATURES'
     const SIGNATURE_MALFORMED = 'SIGNATURE_MALFORMED'

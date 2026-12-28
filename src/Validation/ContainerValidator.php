@@ -130,6 +130,7 @@ final class ContainerValidator
                 StructuralFinding::FILE_MISSING_MANIFEST_ENTRY => Finding::error(FindingCodes::MANIFEST_MISMATCH, $structural->message, Indication::TotalFailed, SubIndication::FormatFailure),
                 StructuralFinding::NO_SIGNATURE_FILES => Finding::error(FindingCodes::NO_SIGNATURES, $structural->message, Indication::TotalFailed, SubIndication::FormatFailure),
                 StructuralFinding::NO_DATA_FILES => Finding::error(FindingCodes::MANIFEST_MISMATCH, $structural->message, Indication::TotalFailed, SubIndication::FormatFailure),
+                StructuralFinding::FILE_NAME_NOT_MARKED_UTF8 => Finding::warning(FindingCodes::FILE_NAME_NOT_MARKED_UTF8, $structural->message),
                 default => Finding::warning(FindingCodes::SIGNATURE_FILE_MALFORMED, $structural->message),
             };
         }

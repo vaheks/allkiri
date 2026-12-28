@@ -55,7 +55,8 @@ final class SivaValidationTest extends IntegrationTestCase
         $environment = $this->demoEnvironmentForOurTestKey($http);
         $allkiri = new Allkiri($environment, $http, new SystemClock());
 
-        $container = AsicContainer::create(DataFile::fromString('allkiri.txt', 'SiVa interop check ' . date(DATE_ATOM)));
+        // SiVa answers HTTP 400 when a name beyond ASCII is not marked as UTF-8.
+        $container = AsicContainer::create(DataFile::fromString('allkiri õäöü.txt', 'SiVa interop check ' . date(DATE_ATOM)));
         try {
             $result = $allkiri->signingService()->signWith($container, LocalKeySigner::fromKeyPair(TestPki::signerRsa()));
         } catch (\Allkiri\Signing\SigningException $e) {

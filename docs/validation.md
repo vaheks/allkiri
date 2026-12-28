@@ -124,6 +124,16 @@ PHP-FPM usually means every request that validates. Give it a cache, as
 [trust.md](trust.md#caching) shows. `Environment::demo()` works the same way
 with RIA's test list.
 
+### Nothing the container names is fetched
+
+A chain is built from the certificates the container carries and the trust
+anchors, and a signature policy is not looked up. No address found in a
+certificate or a signature is ever requested while validating. digidoc4j and SiVa
+do fetch missing issuer certificates, and SiVa policy documents too, so they have
+settings that limit it, such as `AIA_MAX_CA_ISSUERS_URLS`. allkiri has none
+because there is nothing to limit. The trusted lists are the only downloads, from
+the addresses in the `Environment`.
+
 ## The policy
 
 ```php
@@ -218,7 +228,7 @@ When SiVa cannot give a verdict, `validate()` throws `SivaException`, and its
 | `SIVA_REQUEST_INVALID` | the request could not be built, such as a file name that is not UTF-8; nothing was sent |
 | `SIVA_TRANSPORT` | SiVa could not be reached |
 | `SIVA_CHALLENGED` | bot protection answered instead of SiVa |
-| `SIVA_HTTP_STATUS` | SiVa answered with an error status, quoted in the message |
+| `SIVA_HTTP_STATUS` | SiVa answered with an error status, quoted in the message; HTTP 400 with "Document malformed" is its answer to a ZIP it will not read, see [the differences](#known-differences-from-siva) |
 | `SIVA_MALFORMED` | the answer was not a validation report |
 
 RIA's SiVa sits behind Cloudflare since 2026, which now and then answers a
@@ -241,9 +251,28 @@ service.
 | SHA-1 in a chain, an OCSP response or a timestamp | `INDETERMINATE` | a warning, for BDOC |
 | A signature without a timestamp (level B) | `INDETERMINATE`, `TIMESTAMP_MISSING`; judged on its claimed time with `requireSignatureTimestamp: false` | not accepted for ASiC-E |
 | A trusted list past its next update | a warning; `INDETERMINATE` beyond `trustedListGraceSeconds` | fails |
+| A file name beyond ASCII that is not marked as UTF-8 | a warning, `FILE_NAME_NOT_MARKED_UTF8` | HTTP 400, no report |
+| More than 1000 entries, or more than 100 MB unpacked | validated, within the [expansion limit](#containers-that-are-hostile-rather-than-invalid) | HTTP 400, no report, unless its operator has raised the limits |
 
 Where both validate the same signature, they should agree. The integration
 suite compares them on every run.
+
+### File names from allkiri 1.0.0 and earlier
+
+Up to 1.0.0, allkiri wrote a name such as `leping õäöü.pdf` without the mark that
+says it is UTF-8. SiVa refuses such a container since 3.11.3, and libdigidocpp,
+which DigiDoc4 uses, has the same rule in its next version. The signatures are
+sound, so allkiri accepts the container and adds the warning
+`FILE_NAME_NOT_MARKED_UTF8`. Names in plain ASCII were never affected.
+
+Reading the container and writing it again adds the mark. No signature covers it,
+so they all stay valid:
+
+```php
+$bytes = $allkiri->writer()->write($allkiri->reader()->read($bytes));
+```
+
+Adding a signature with allkiri does the same.
 
 ## Reading a report
 
@@ -325,6 +354,17 @@ libdigidocpp refuses the same archives. Also refused:
   after the data, which must then agree with the directory;
 - two entries whose bytes overlap, or an entry that runs into the central
   directory;
+- bytes that belong to no entry, before, between or after them. They can hold an
+  entry the central directory does not list, which a streaming reader returns
+  like any other;
+- compressed data that ends before its entry does, which hides an entry the same
+  way: a streaming reader goes by where the data ends;
+- an extra field that gives an entry a second name, which `unzip` uses instead of
+  the first, or ZIP64 sizes, and one that does not parse;
+- a stored entry that leaves its size to a data descriptor, since nothing in
+  stored data marks its end, or that has two different sizes;
+- a folder that holds content, a name that is not valid UTF-8, and any flag
+  other than those for deflate, a data descriptor and a UTF-8 name;
 - an end of central directory record that is not the last thing in the
   archive, a directory that does not end where that record begins, and a
   record that counts the entries two different ways. A record planted inside
@@ -332,8 +372,10 @@ libdigidocpp refuses the same archives. Also refused:
 - an entry whose name an unzip tool would place outside the folder it extracts
   to, or that no file system holds: an absolute path, a `..` segment, a
   backslash, or a NUL byte, wherever in the archive the entry sits;
-- an entry whose content does not match its CRC-32, which goes further than
-  libdigidocpp or digidoc4j check.
+- an entry whose content does not match its CRC-32 or its size.
+
+SiVa refuses the same archives since 3.11.3, and libdigidocpp will in its next
+version.
 
 All of these are an `InvalidContainerException`, reported as
 `NOT_A_CONTAINER`. A manifest that lists one file twice is a failing

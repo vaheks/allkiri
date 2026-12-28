@@ -19,6 +19,7 @@ use Allkiri\Container\Zip\ZipEntry;
 use Allkiri\Container\Zip\ZipReader;
 use Allkiri\Container\Zip\ZipWriter;
 use Allkiri\Exception\InvalidArgumentException;
+use Allkiri\Tests\Support\Container\RawZip;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 
@@ -68,6 +69,47 @@ final class AsicContainerTest extends TestCase
         $writer = new AsicWriter();
 
         self::assertSame($writer->write($container), $writer->write($container));
+    }
+
+    public function testANameBeyondAsciiIsMarkedAsUtf8(): void
+    {
+        $bytes = (new AsicWriter())->write(AsicContainer::create(
+            DataFile::fromString('leping õäöü.txt', 'Tere'),
+            DataFile::fromString('leping.txt', 'Tere'),
+        ));
+
+        $flags = [];
+        foreach (ZipReader::read($bytes) as $entry) {
+            $flags[$entry->name] = $entry->flags;
+        }
+        // The reader has compared the local headers' flags with these.
+        self::assertSame(['mimetype' => 0, 'leping õäöü.txt' => ZipEntry::FLAG_UTF8_NAME, 'leping.txt' => 0, 'META-INF/manifest.xml' => 0], $flags);
+        self::assertSame([StructuralFinding::NO_SIGNATURE_FILES], array_column((new AsicReader())->read($bytes)->structuralFindings, 'code'));
+    }
+
+    /**
+     * As allkiri wrote them up to 1.0.0.
+     */
+    public function testAnUnmarkedNameIsReportedAndMarkedWhenWrittenAgain(): void
+    {
+        $sound = ZipReader::read((new AsicWriter())->write(AsicContainer::create(
+            DataFile::fromString('leping õäöü.txt', 'Tere'),
+            DataFile::fromString('lisa ž.txt', 'Tere'),
+        )));
+        $unmarked = RawZip::of(...array_map(static fn(ZipEntry $e): ZipEntry => new ZipEntry($e->name, $e->method, 0, $e->crc32, $e->compressedSize, $e->uncompressedSize, 0, 0x21, $e->compressedData), $sound));
+
+        $container = (new AsicReader())->read($unmarked);
+
+        self::assertSame(['leping õäöü.txt', 'lisa ž.txt'], array_column($container->dataFiles, 'name'));
+        $findings = array_values(array_filter($container->structuralFindings, static fn(StructuralFinding $f): bool => $f->code === StructuralFinding::FILE_NAME_NOT_MARKED_UTF8));
+        self::assertCount(1, $findings, 'one finding, however many names');
+        self::assertFalse($findings[0]->fatal);
+        self::assertStringContainsString('"leping õäöü.txt" (and 1 more)', $findings[0]->message);
+
+        $rewritten = (new AsicWriter())->write($container);
+
+        self::assertSame(array_map(static fn(ZipEntry $e): array => [$e->name, $e->flags, $e->compressedData], $sound), array_map(static fn(ZipEntry $e): array => [$e->name, $e->flags, $e->compressedData], ZipReader::read($rewritten)));
+        self::assertNotContains(StructuralFinding::FILE_NAME_NOT_MARKED_UTF8, array_column((new AsicReader())->read($rewritten)->structuralFindings, 'code'));
     }
 
     public function testReadingADigidoc4jContainer(): void

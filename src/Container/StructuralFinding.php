@@ -23,6 +23,7 @@ final readonly class StructuralFinding
     public const NO_SIGNATURE_FILES = 'NO_SIGNATURE_FILES';
     public const NO_DATA_FILES = 'NO_DATA_FILES';
     public const UNEXPECTED_META_INF_ENTRY = 'UNEXPECTED_META_INF_ENTRY';
+    public const FILE_NAME_NOT_MARKED_UTF8 = 'FILE_NAME_NOT_MARKED_UTF8';
 
     public function __construct(
         public string $code,

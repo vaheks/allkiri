@@ -129,6 +129,27 @@ final class InflationLimitTest extends TestCase
 
         self::assertSame($content, $limit->inflate('one', $packed, \strlen($content)));
         self::assertSame($content, $limit->inflate('one', $packed, \strlen($content)), 'the same entry again');
+        self::assertSame($limit->total(), $limit->remainingFor('one'), 'and nothing else has taken any');
+        self::assertSame($limit->total() - 900_000, $limit->remainingFor('two'), 'charged once');
+    }
+
+    /**
+     * An entry with nothing in it takes about 90 bytes, so a small archive can
+     * hold tens of thousands. Adding up all the earlier ones for each took 17
+     * seconds for a container of 2.8 MB.
+     */
+    public function testManyEntriesDoNotMakeEachOneSlower(): void
+    {
+        $empty = (string) gzdeflate('');
+        $limit = new InflationLimit(3_000_000);
+
+        $started = hrtime(true);
+        for ($i = 0; $i < 32_000; ++$i) {
+            $limit->inflate('file' . $i, $empty, 0);
+        }
+
+        self::assertLessThan(5, (hrtime(true) - $started) / 1e9, 'every entry added up the ones before it');
+        self::assertSame($limit->total(), $limit->remainingFor('another'));
     }
 
     // --- letting ordinary containers through ---------------------------------
